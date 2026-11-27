@@ -18,6 +18,7 @@
   "project_panel": {
     "dock": "left",
   },
+  "file_types": { "Askama HTML": ["**/templates/**/*.html"] },
   "file_finder": {
     "modal_max_width": "xlarge",
     // "smart" heuristically pulls in gitignored files; "indexed" restricts the
@@ -115,8 +116,8 @@
     "default_profile": "write",
   },
   "agent_ui_font_size": 12.0,
-  "ui_font_size": 12.0,
-  "buffer_font_size": 12.0,
+  "ui_font_size": 14.0,
+  "buffer_font_size": 14.0,
   "buffer_font_family": "Geist Mono",
   "buffer_font_features": {
     "ss11": true,
@@ -137,7 +138,7 @@
   },
   "wrap_guides": [100],
   "soft_wrap": "editor_width",
-  "format_on_save": "modifications_if_available",
+  "format_on_save": "on",
   "sticky_scroll": {
     "enabled": true,
   },
@@ -202,10 +203,6 @@
       "code_actions_on_format": {
         "source.fixAll.stylelint": true,
       },
-      "formatter": { "language_server": { "name": "oxfmt" } },
-    },
-    "GraphQL": {
-      "prettier": { "allowed": false },
       "formatter": { "language_server": { "name": "oxfmt" } },
     },
     "Elixir": {
@@ -281,13 +278,6 @@
     "TOML": {
       "language_servers": ["tombi", "..."],
     },
-    "CODEOWNERS": {
-      "formatter": {
-        "language_server": {
-          "name": "codeowners-lsp",
-        },
-      },
-    },
     "HTML": {
       "formatter": "language_server",
       // The formatter re-indents <pre> blocks, which changes the code they show.
@@ -295,13 +285,6 @@
     },
   },
   "lsp": {
-    "codeowners-lsp": {
-      "initialization_options": {
-        "individual": "@radiosilence",
-        "validate_owners": true,
-        "github_token": "env:GITHUB_TOKEN",
-      },
-    },
     "rust-analyzer": {
       "enable_lsp_tasks": true,
       "binary": {
@@ -317,13 +300,6 @@
           "closureReturnTypeHints": {
             "enable": "always",
           },
-        },
-      },
-    },
-    "stylelint-lsp": {
-      "settings": {
-        "stylelint": {
-          "validate": ["css", "postcss", "scss"],
         },
       },
     },
