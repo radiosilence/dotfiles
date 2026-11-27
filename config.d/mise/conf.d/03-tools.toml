@@ -1,4 +1,5 @@
 [tools]
+askama-analyzer = "latest"
 aube = "latest" # Rust-built JS pkg manager (reads/writes pnpm-lock.yaml + package-lock.json)
 aws-vault = "latest"
 bat = "latest" # Cat with wings

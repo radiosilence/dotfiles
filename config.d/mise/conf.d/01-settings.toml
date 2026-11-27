@@ -16,6 +16,7 @@ activate_aggressive = true
 # a shim that resolves the whole toolset before falling through.
 activate_shims = false
 minimum_release_age_excludes = [
+  "askama-analyzer",
   "aube",
   "deno",
   "koan",

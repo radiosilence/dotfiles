@@ -1,4 +1,5 @@
 [tool_alias]
+askama-analyzer = "github:radiosilence/askama-analyzer"
 caldav = "github:radiosilence/caldav-cli"
 codeowners-lsp = "github:radiosilence/codeowners-lsp"
 dexter = "aqua:remoteoss/dexter"
