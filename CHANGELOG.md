@@ -20,6 +20,8 @@ A history of this dotfiles repo from its inception in May 2018 through February 
 - On Linux `upd` skips packages, so it still never needs root; `mise run dotfiles:os-upgrade` replaces `task os:upgrade`. mise comes from its installer on both platforms, and `upd` self-updates it only there; a Homebrew-installed mise is left to Homebrew. uv is a mise tool on Linux in place of astral's installer.
 - Dropped: `secrets:populate`, whose template had no keys left; the beets-to-sift move, a month old; brew's `sheldon` for Intel, since mise's brew manager does not run on Intel Macs; `HOMEBREW_BUNDLE_*` and `bb`.
 
+**No Claude attribution in PR descriptions.** `attribution.pr` is empty in the personal Claude settings, so Claude Code no longer adds its footer or session link to PRs. The rule against them in `CLAUDE.md` moves from coding standards to Git & GitHub and now overrides harness and skill attribution instructions.
+
 **Cmd-K clears the terminal in Herdr.** Herdr has no clear command, so `cmd-k` sends Ctrl-L: zsh clears the screen and full-screen programs redraw.
 
 **Claude TypeScript rules.** The global `CLAUDE.md` bans type assertions and requires zod parsing for non-GraphQL external data, and fixes how the company name is written.
