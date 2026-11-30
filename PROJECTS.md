@@ -104,8 +104,6 @@ Small one-offs, mostly built in a day or two. They take fixes when asked and are
 | **gentleman-top-trumps** (`gentlemen`), **silo-quiz** (`silo`), **slow-horses** (`slowhorses`) | Fan card games and quizzes sharing one layout and quiz engine; vanilla JS                                                   | GitHub Pages               |
 | **rickyisms**                                                                                  | Searchable Ricky malapropisms, and a `rickyism` CLI for a shell greeting                                                    | GitHub Pages, Homebrew tap |
 | **Ham**                                                                                        | A 2015 PHP microframework, modernised for PHP 8.5                                                                           | —                          |
-| **perms-demo-app**                                                                             | Not a repository: a one-file SwiftUI app for testing iOS permission prompts                                                 | —                          |
-| **uc**                                                                                         | Not a repository and not code: notes                                                                                        | —                          |
 
 Several directories differ from their GitHub names: `gentleman-top-trumps` is `gentlemen`, `silo-quiz` is `silo`, `slow-horses` is `slowhorses`, `pa` is `filthy-assistant`.
 
