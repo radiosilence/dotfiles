@@ -6,6 +6,8 @@
 "~/.zshrc" = {}
 "~/.ssh/config" = { permissions = "0600" }
 "~/.ssh/config/dotfiles" = { line = "Include ~/.dotfiles/ssh.d/*.conf" }
+# What each radiosilence project is, loaded by every session under the workspace.
+"~/workspace/radiosilence/CLAUDE.md" = { source = "~/.dotfiles/PROJECTS.md" }
 
 # Stale links on machines set up before these files were removed.
 "~/Brewfile" = { mode = "absent" }

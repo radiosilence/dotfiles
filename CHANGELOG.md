@@ -8,6 +8,8 @@ A history of this dotfiles repo from its inception in May 2018 through February 
 
 ### November
 
+**A map of the radiosilence workspace.** `PROJECTS.md` describes every project under `~/workspace/radiosilence`: what it is, its stack, what it is deployed as and where, and the rules that span them, such as infrastructure living in jaritanet. It is linked there as `CLAUDE.md`, so Claude Code loads it in any session under the workspace and nowhere else, without surveying the repositories each time it is asked about them.
+
 **mise bootstrap replaces the Taskfile and the Brewfile.** mise now installs Homebrew formulae, casks and App Store apps itself, apt packages on Linux, and deploys dotfiles, so the package lists, links and setup steps are declared in `config.d/mise` and one `mise bootstrap` applies them. `Taskfile.yml`, `Brewfile`, `brewfiles.d`, `dotfiles-roles.yml.template` and `packager.d` are gone, and a new Mac never installs Homebrew. `upd` pulls the repo and runs `mise bootstrap --upgrade` from `~`, so a project's own `[bootstrap]` sections and `bootstrap` task stay out of it.
 
 - Packages: `conf.d/04-packages.toml` is what `core.rb` and setup-linux's apt line were. Keys shared by both platforms are unprefixed, so they install through apt on Linux and brew on macOS. Every `brew:` and `brew-cask:` entry carries `os = "macos"`, because mise's brew manager also runs on Linux, where a cask with no Linux build fails instead of being skipped. `postgresql` is now `postgresql@19`, the formula the alias named, since mise cannot track an alias.
