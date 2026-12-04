@@ -11,3 +11,8 @@
 "brew-cask:iina" = { os = "macos" }
 "brew-cask:radiosilence/tap/koan-app" = { os = "macos" }
 "mas:1136220934" = "latest" # Infuse
+
+[tools]
+koan = "latest" # TUI music player
+sift = "latest" # Tags and files music (MusicBrainz); config in config.d/sift
+yt-dlp = "latest" # Video downloader

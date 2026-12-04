@@ -5,3 +5,7 @@
 "brew-cask:slack" = { os = "macos" }
 "brew-cask:figma" = { os = "macos" }
 "brew-cask:aws-vpn-client" = { os = "macos" }
+
+[tools]
+pup = "latest" # DD Client
+snowflake-cli = "latest" # Snowflake CLI (binary: `snow`)

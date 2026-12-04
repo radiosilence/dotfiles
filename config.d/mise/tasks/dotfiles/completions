@@ -53,7 +53,6 @@ sdo sdo completions zsh
 codeowners-cli codeowners-cli completions zsh
 task task --completion zsh
 just just --completions zsh
-aws-vault aws-vault --completion-script-zsh
 rg rg --generate complete-zsh
 xh xh --generate complete-zsh
 pup pup completions zsh

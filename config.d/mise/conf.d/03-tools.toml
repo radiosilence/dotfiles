@@ -1,66 +1,35 @@
+# Tools every machine gets: the shell, git and the bootstrap itself depend on
+# these. The rest are in the roles that ../config.local.toml includes.
 [tools]
-askama-analyzer = "latest"
 aube = "latest" # Rust-built JS pkg manager (reads/writes pnpm-lock.yaml + package-lock.json)
-aws-vault = "latest"
 bat = "latest" # Cat with wings
 broot = "latest" # Directory navigation
-buf = "latest"
-bun = "latest" # JS runtime
-caldav = "latest"
-codeowners-lsp = "latest" # Codeowners LSP
-cloudflared = "latest"
-dagger = "latest"
 delta = "latest" # Better git diffs
-dexter = "latest" # Elixir LSP
-deno = "latest" # Secure JS/TS runtime
 dust = "latest"
 fastfetch = "latest" # System info
-fastmail = "latest" # Fastmail CLI
 fd = "latest" # Fast find alternative
 fzf = "latest" # Fuzzy finder
 git-lfs = "latest" # Large file storage
-gcloud = { version = "586.0.0", os = ["linux"] }
 gh = "latest"
 glow = "latest" # Terminal Markdown renderer
-hcloud = "latest"
 helix = "latest" # Terminal text editor (nightly)
 hyperfine = "latest" # Benchmarking
 jq = "latest" # JSON processor
 k9s = "latest"
-koan = "latest" # TUI music player
 kubecolor = "latest" # Terminal kubectl colorizer
 kubectl = "latest"
 lig = "latest" # IDE-style completion popup; wraps the shell in a pty, see .zshrc
 lsd = "latest" # Modern ls replacement
-mainlynorfolk = "latest" # Folk MCP
 mergiraf = "latest" # Syntax-aware git merge driver
-nano-web = "latest" # Ultrafast webserver
 ni = "latest" # @antfu/ni — auto-detects project pm, wraps it with consistent verbs
-oha = "latest" # Load testing
-pnpm = "latest"
-pnpm-shell-completion = "latest" # pnpm's built-in completion doesn't read package.json scripts; this does
 procs = "latest" # Better ps
-pulumi = "latest"
-pup = "latest" # DD Client
 ripgrep = "latest"
-rust = "latest"
-sando = "latest" # sdo: builds, serves and prerenders askama sites
-sccache = "latest" # Shared rustc cache, wired in config.d/cargo
-ruby = "latest"
 sfw-free = { version = "latest", bin = "sfw" } # Socket Firewall — release ships as sfw-free; ni probes for sfw
 sheldon = "latest" # Zsh plug-in manager
-sift = "latest" # Tags and files music (MusicBrainz); config in config.d/sift
-snowflake-cli = "latest" # Snowflake CLI (binary: `snow`)
 starship = "latest" # Prompt
 suvadu = "latest" # Agent-aware shell history (binary: `suv`) — aliased to github:AppachiTech/suvadu in 02-aliases.toml
-taplo = "latest" # TOML formatter
-task = "latest" # Task runner
-tfl = "latest" # TfL MCP
-tubele-solver = "latest" # Tubele solver; playing live needs a Chromium browser
 uv = { version = "latest", os = ["linux"] } # the pipx: backend runs through uv; macOS gets it from brew
-watchwoman = "latest" # Watchman replacement
 xh = "latest" # Modern HTTP client
 yq = "latest"
-yt-dlp = "latest" # Video downloader
 zoxide = "latest" # Smart cd replacement
 zsh-patina = "latest" # ZSH syntax highlighting

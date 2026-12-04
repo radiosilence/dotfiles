@@ -1,4 +1,4 @@
-# Editors, IDEs and clients
+# Editors, IDEs, clients, languages and their tooling
 [bootstrap.packages]
 "brew-cask:zed" = { os = "macos" }
 "brew-cask:fork" = { os = "macos" }
@@ -8,3 +8,24 @@
 "brew:libpq" = { os = "macos" }
 
 "brew:vscode-langservers-extracted" = { os = "macos" }
+"brew:ios-deploy" = { os = "macos" }
+
+[tools]
+askama-analyzer = "latest"
+buf = "latest"
+bun = "latest" # JS runtime
+codeowners-lsp = "latest" # Codeowners LSP
+dagger = "latest"
+deno = "latest" # Secure JS/TS runtime
+dexter = "latest" # Elixir LSP
+nano-web = "latest" # Ultrafast webserver
+oha = "latest" # Load testing
+pnpm = "latest"
+pnpm-shell-completion = "latest" # pnpm's built-in completion doesn't read package.json scripts; this does
+ruby = "latest"
+rust = "latest"
+sando = "latest" # sdo: builds, serves and prerenders askama sites
+sccache = "latest" # Shared rustc cache, wired in config.d/cargo
+taplo = "latest" # TOML formatter
+task = "latest" # Task runner
+watchwoman = "latest" # Watchman replacement

@@ -255,7 +255,7 @@ mise use node@22   # set version for project
 mise ls            # list installed
 ```
 
-Global tools are in `config.d/mise/conf.d/03-tools.toml`; the repo-root `mise.toml` only holds lefthook and shellcheck for this repo.
+Tools every machine gets are in `config.d/mise/conf.d/03-tools.toml`, and the rest in the roles under `config.d/mise/roles/`; the repo-root `mise.toml` only holds lefthook and shellcheck for this repo.
 
 ### Packages
 

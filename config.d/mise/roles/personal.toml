@@ -1,0 +1,6 @@
+# Own CLIs and MCP servers: mail, calendar, TfL and folk music
+[tools]
+caldav = "latest"
+fastmail = "latest" # Fastmail CLI
+mainlynorfolk = "latest" # Folk MCP
+tfl = "latest" # TfL MCP

@@ -1,2 +1,5 @@
 [bootstrap.packages]
 "brew-cask:steam" = { os = "macos" }
+
+[tools]
+tubele-solver = "latest" # Tubele solver; playing live needs a Chromium browser
