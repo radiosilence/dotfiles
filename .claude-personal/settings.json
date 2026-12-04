@@ -1,4 +1,7 @@
 {
+  "attribution": {
+    "pr": ""
+  },
   "permissions": {
     "allow": [
       "Bash(gh pr merge:*)",
@@ -76,8 +79,5 @@
       "**Tooling**: mise, gh, op, pulumi, kubectl, hc, herdr-app",
       "**Primary use of Claude Code**: personal software development and self-hosted infrastructure"
     ]
-  },
-  "attribution": {
-    "pr": ""
   }
 }
