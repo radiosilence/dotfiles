@@ -6,10 +6,6 @@ A history of this dotfiles repo from its inception in May 2018 through February 
 
 ## 2026
 
-### December
-
-**TripMode in the networking role.** It decides which apps may use the network on a tethered or metered connection. It is the `tripmode` cask, the developer's own build, because a licence key bought from their site does not unlock the App Store build.
-
 ### November
 
 **askama in Claude Code.** The personal profile enables the `askama` plugin from askama-analyzer's own marketplace, so Claude Code's LSP tool understands Askama templates the way the rust-analyzer plugin covers Rust. The binary itself is a mise tool. `attribution` moves to the top of `settings.json`, where Claude Code writes it, so the file stops showing a diff after Claude Code saves it.
