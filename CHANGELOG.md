@@ -12,6 +12,8 @@ A history of this dotfiles repo from its inception in May 2018 through February 
 
 ### November
 
+**askama in Claude Code.** The personal profile enables the `askama` plugin from askama-analyzer's own marketplace, so Claude Code's LSP tool understands Askama templates the way the rust-analyzer plugin covers Rust. The binary itself is a mise tool. `attribution` moves to the top of `settings.json`, where Claude Code writes it, so the file stops showing a diff after Claude Code saves it.
+
 **A map of the radiosilence workspace.** `PROJECTS.md` describes every project under `~/workspace/radiosilence`: what it is, its stack, what it is deployed as and where, and the rules that span them, such as infrastructure living in jaritanet. It is linked there as `CLAUDE.md`, so Claude Code loads it in any session under the workspace and nowhere else, without surveying the repositories each time it is asked about them.
 
 **mise bootstrap replaces the Taskfile and the Brewfile.** mise now installs Homebrew formulae, casks and App Store apps itself, apt packages on Linux, and deploys dotfiles, so the package lists, links and setup steps are declared in `config.d/mise` and one `mise bootstrap` applies them. `Taskfile.yml`, `Brewfile`, `brewfiles.d`, `dotfiles-roles.yml.template` and `packager.d` are gone, and a new Mac never installs Homebrew. `upd` pulls the repo and runs `mise bootstrap --upgrade` from `~`, so a project's own `[bootstrap]` sections and `bootstrap` task stay out of it.
