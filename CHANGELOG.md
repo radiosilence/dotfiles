@@ -8,7 +8,7 @@ A history of this dotfiles repo from its inception in May 2018 through February 
 
 ### December
 
-**TripMode in the networking role.** It decides which apps may use the network on a tethered or metered connection, and comes from the App Store as `mas:1513400665`.
+**TripMode in the networking role.** It decides which apps may use the network on a tethered or metered connection. It is the `tripmode` cask, the developer's own build, because a licence key bought from their site does not unlock the App Store build.
 
 ### November
 
