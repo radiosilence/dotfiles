@@ -1,7 +1,6 @@
-# Diagnostics, debugging and data usage
+# Diagnostics and debugging
 [bootstrap.packages]
 "brew:nmap" = { os = "macos" }
 "brew:iperf3" = { os = "macos" }
 "brew:telnet" = { os = "macos" }
 "brew:unbound" = { os = "macos" }
-"brew-cask:tripmode" = { os = "macos" } # website build: its licence keys don't unlock the App Store one
