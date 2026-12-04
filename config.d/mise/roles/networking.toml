@@ -1,6 +1,7 @@
-# Diagnostics and debugging
+# Diagnostics, debugging and data usage
 [bootstrap.packages]
 "brew:nmap" = { os = "macos" }
 "brew:iperf3" = { os = "macos" }
 "brew:telnet" = { os = "macos" }
 "brew:unbound" = { os = "macos" }
+"mas:1513400665" = "latest" # TripMode

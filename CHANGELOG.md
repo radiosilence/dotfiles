@@ -6,6 +6,10 @@ A history of this dotfiles repo from its inception in May 2018 through February 
 
 ## 2026
 
+### December
+
+**TripMode in the networking role.** It decides which apps may use the network on a tethered or metered connection, and comes from the App Store as `mas:1513400665`.
+
 ### November
 
 **A map of the radiosilence workspace.** `PROJECTS.md` describes every project under `~/workspace/radiosilence`: what it is, its stack, what it is deployed as and where, and the rules that span them, such as infrastructure living in jaritanet. It is linked there as `CLAUDE.md`, so Claude Code loads it in any session under the workspace and nowhere else, without surveying the repositories each time it is asked about them.
