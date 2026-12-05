@@ -5,4 +5,3 @@
 specs/*
 !specs/gh.json
 !specs/just.json
-!specs/leech.json
