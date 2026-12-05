@@ -20,6 +20,8 @@ gen() {
   fi
 }
 
+# clap's dynamic completer only registers itself when autoloaded, so leech's
+# file also calls it, or the first Tab in a shell would complete nothing.
 # scripts/ are zarg scripts, whose completions come from the same spec they
 # parse flags with.
 while read -r tool cmd; do
@@ -49,6 +51,7 @@ aube aube completion zsh
 nr nr --completion-zsh
 gh gh completion -s zsh
 koan koan completions zsh
+leech COMPLETE=zsh leech && echo '_clap_dynamic_completer_leech "$@"'
 sdo sdo completions zsh
 codeowners-cli codeowners-cli completions zsh
 task task --completion zsh

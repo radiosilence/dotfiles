@@ -18,6 +18,7 @@ jq = "latest" # JSON processor
 k9s = "latest"
 kubecolor = "latest" # Terminal kubectl colorizer
 kubectl = "latest"
+leech = "latest" # Copies files between machines over BitTorrent, negotiated over SSH
 lig = "latest" # IDE-style completion popup; wraps the shell in a pty, see .zshrc
 lsd = "latest" # Modern ls replacement
 mergiraf = "latest" # Syntax-aware git merge driver
@@ -28,7 +29,9 @@ sfw-free = { version = "latest", bin = "sfw" } # Socket Firewall — release shi
 sheldon = "latest" # Zsh plug-in manager
 starship = "latest" # Prompt
 suvadu = "latest" # Agent-aware shell history (binary: `suv`) — aliased to github:AppachiTech/suvadu in 02-aliases.toml
-uv = { version = "latest", os = ["linux"] } # the pipx: backend runs through uv; macOS gets it from brew
+uv = { version = "latest", os = [
+  "linux",
+] } # the pipx: backend runs through uv; macOS gets it from brew
 xh = "latest" # Modern HTTP client
 yq = "latest"
 zoxide = "latest" # Smart cd replacement
