@@ -51,7 +51,7 @@ aube aube completion zsh
 nr nr --completion-zsh
 gh gh completion -s zsh
 koan koan completions zsh
-leech COMPLETE=zsh leech && echo '_clap_dynamic_completer_leech "$@"'
+leech leech completions zsh && echo '_clap_dynamic_completer_leech "$@"'
 sdo sdo completions zsh
 codeowners-cli codeowners-cli completions zsh
 task task --completion zsh
