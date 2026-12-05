@@ -21,6 +21,7 @@ minimum_release_age_excludes = [
   "deno",
   "koan",
   "leech",
+  "lig",
   "mainlynorfolk",
   "tfl",
   "nano-web",
