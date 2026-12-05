@@ -6,6 +6,10 @@ A history of this dotfiles repo from its inception in May 2018 through February 
 
 ## 2026
 
+### December
+
+**Tools in roles.** `03-tools.toml` keeps only what every machine needs: the shell's plugins and prompt, the git pager and merge driver, aube for mise's `npm:` backend, yq for the bootstrap task, the everyday CLIs and kubectl. Language toolchains and LSPs move to `dev`, pulumi, hcloud and cloudflared to `infra`, the Datadog and Snowflake CLIs to `work`, koan, sift and yt-dlp to `media`, tubele-solver to `gaming`, and the mail, calendar, TfL and folk CLIs to a new `personal` role. A headless box no longer installs toolchains it never runs, and a Linux machine can take roles now that they carry tools. rust and sccache share a role because the cargo config runs every build through sccache. AWS (awscli, aws-sso-util, aws-vault), gcloud, cf-terraforming and qemu are gone, with their zsh files; ios-deploy moves to `dev`.
+
 ### November
 
 **askama in Claude Code.** The personal profile enables the `askama` plugin from askama-analyzer's own marketplace, so Claude Code's LSP tool understands Askama templates the way the rust-analyzer plugin covers Rust. The binary itself is a mise tool. `attribution` moves to the top of `settings.json`, where Claude Code writes it, so the file stops showing a diff after Claude Code saves it.
