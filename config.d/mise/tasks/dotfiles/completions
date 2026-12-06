@@ -20,7 +20,7 @@ gen() {
   fi
 }
 
-# clap's dynamic completer only registers itself when autoloaded, so leech's
+# clap's dynamic completer only registers itself when autoloaded, so mza's
 # file also calls it, or the first Tab in a shell would complete nothing.
 # scripts/ are zarg scripts, whose completions come from the same spec they
 # parse flags with.
@@ -51,7 +51,7 @@ aube aube completion zsh
 nr nr --completion-zsh
 gh gh completion -s zsh
 koan koan completions zsh
-leech leech completions zsh && echo '_clap_dynamic_completer_leech "$@"'
+mza mza completions zsh && echo '_clap_dynamic_completer_mza "$@"'
 sdo sdo completions zsh
 codeowners-cli codeowners-cli completions zsh
 task task --completion zsh

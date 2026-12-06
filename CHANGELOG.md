@@ -8,6 +8,8 @@ A history of this dotfiles repo from its inception in May 2018 through February 
 
 ### December
 
+**leech is now muzamana.** The project and its crates are renamed muzamana and its command is `mza`. `02-aliases.toml` and `03-tools.toml` install `github:radiosilence/muzamana`, `01-settings.toml` excludes it from the release-age delay, and the completions task generates `_mza` and has it call clap's `_clap_dynamic_completer_mza`. The command exists only from the first release under the new name; earlier releases carry the old binary.
+
 **SSH reuses connections.** `ssh.d/multiplex.conf` turns on `ControlMaster auto` for every host, with sockets at `~/.ssh/cm-%C` kept for ten minutes after the last session. leech completes a host's paths with a fresh ssh on every keystroke, which took about five seconds to a tailnet host; reusing the connection brings it to about 0.3 seconds, and repeated git pushes to one remote gain the same way.
 
 **A local lig build comes first.** `.zshrc` launches lig from `installs/lig/local` when a build is linked there with `mise link lig@local <dir>`, and from mise's release otherwise, so a patched lig (the radiosilence fork, whose zsh completion no longer holds up typing while a slow completer runs) can be used on one machine without a release. The link is the switch; pinning `lig = "local"` in the machine's `config.local.toml` as well keeps the `lig` on `PATH` (and `lig ssh`) the same binary, and removing the link returns the shell to the release. The post hook's cache is named after the binary's resolved path and also follows its mtime, because a rebuilt local build keeps its path.

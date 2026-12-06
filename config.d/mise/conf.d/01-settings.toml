@@ -20,7 +20,7 @@ minimum_release_age_excludes = [
   "aube",
   "deno",
   "koan",
-  "leech",
+  "muzamana",
   "mainlynorfolk",
   "tfl",
   "nano-web",
