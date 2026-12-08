@@ -1,6 +1,5 @@
 #!/usr/bin/env bash
 #MISE description="Regenerate zsh completions from the installed tools"
-#MISE hide=true
 # Runs inside mise, so each command resolves to the installed tool rather than
 # a shim. A tool that isn't installed fails its command and is skipped; a file
 # is replaced only when the new output is non-empty and differs.

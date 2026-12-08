@@ -1,6 +1,5 @@
 #!/usr/bin/env bash
 #MISE description="Upgrade every system package on Linux (needs sudo; not part of upd)"
-#MISE hide=true
 # `upd` leaves apt alone on Linux so it never needs root there.
 set -euo pipefail
 
