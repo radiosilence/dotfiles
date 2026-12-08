@@ -8,6 +8,8 @@ A history of this dotfiles repo from its inception in May 2018 through February 
 
 ### December
 
+**Shared mise tasks are refreshed daily.** radiosilence's repositories include repo-tools' `tasks/` from `main` as a git source, which mise fetches once and keeps until its cache is cleared, never refreshing it on its own. `25-mise.zsh` deletes `remote-git-tasks-cache` when it is more than a day old, so a shared task added or fixed in repo-tools reaches this machine within a day. CI starts with an empty cache and always has the current tasks.
+
 **dotfiles tasks are listed.** `dotfiles:completions` and `dotfiles:os-upgrade` are meant to be run by hand, so they are no longer hidden from `mise tasks`. They are global tasks and so appear in every project's list, where the `dotfiles:` prefix marks them as not the project's own. `bootstrap` stays hidden: `mise bootstrap` is its entry point, and running it alone skips the packages, dotfiles and tools steps that come before it.
 
 **leech is now muzamana.** The project and its crates are renamed muzamana and its command is `mza`. `02-aliases.toml` and `03-tools.toml` install `github:radiosilence/muzamana`, `01-settings.toml` excludes it from the release-age delay, and the completions task generates `_mza` and has it call clap's `_clap_dynamic_completer_mza`. The command exists only from the first release under the new name; earlier releases carry the old binary.
