@@ -11,3 +11,14 @@ eval "$(mise activate zsh)"
 alias m='mise'
 alias mi='mise i'
 alias mr='mise run '
+
+# Tasks a project includes from git (radiosilence's repositories take
+# repo-tools' tasks/ from main) are fetched once and kept until the cache is
+# cleared; mise never refreshes them itself. Clearing it once a day picks up
+# shared tasks added or fixed since. CI starts with an empty cache.
+() {
+  local cache=${MISE_CACHE_DIR:-${XDG_CACHE_HOME:-$HOME/.cache}/mise}
+  [[ $OSTYPE == darwin* && -z $MISE_CACHE_DIR ]] && cache=$HOME/Library/Caches/mise
+  local stale=($cache/remote-git-tasks-cache(N/mh+23))
+  (( $#stale )) && rm -rf $stale
+}
