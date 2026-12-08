@@ -4,7 +4,7 @@
     "height": 0.5,
     "fullscreen": false,
     "slide": true,
-    "slide_duration": 0.08,
+    "slide_duration": 0.16,
     "auto_hide": false,
     "opacity": 1.0,
     "blur": 50.0,
