@@ -62,7 +62,8 @@
     "alt-shift-p": "mod.open:grove-prs",
     "alt-w": "mod.open:grove-worktrees",
     "cmd-shift-n": "mod.open:grove-folders",
-    "alt-shift-i": "mod.open:grove-issues"
+    "alt-shift-i": "mod.open:grove-issues",
+    "cmd-shift-t": "scratch.keep"
   },
   "terminal": {
     "cmd-c": "terminal.copy",
