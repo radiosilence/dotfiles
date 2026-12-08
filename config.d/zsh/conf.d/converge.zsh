@@ -5,9 +5,11 @@
 # for system upgrades. mise self-updates only where its installer put it;
 # `whence -p` because activation makes `mise` a shell function.
 #
-# App Store apps are left out of the main run and handled after it, so an App
+# App Store apps are left out of the main run and installed after it, so an App
 # Store failure (macOS changing the private API mas relies on) is a warning
-# rather than a failed run.
+# rather than a failed run. They are never upgraded here: on macOS 27 `mas
+# upgrade` fails and raises an App Store dialog, and the App Store updates
+# them itself.
 converge() {
   git -C ~/.dotfiles pull --quiet
   local args=(--upgrade --yes)
@@ -15,10 +17,7 @@ converge() {
   [[ $OSTYPE == linux* ]] && args+=(--skip packages)
   (cd ~ && MISE_SYSTEM_PACKAGES_MANAGERS=brew,brew-cask,apt mise bootstrap "${args[@]}" "$@") || return
   [[ $OSTYPE == darwin* ]] || return 0
-  local out
-  out=$(cd ~ && {
-    mise bootstrap packages apply --manager mas --yes &&
-      mise bootstrap packages upgrade --manager mas --yes
-  } 2>&1) || print -u2 "converge: warning: App Store apps were not updated; update them in the App Store\n$out"
+  (cd ~ && mise bootstrap packages apply --manager mas --yes) ||
+    print -u2 "converge: warning: App Store apps were not installed; install them from the App Store"
 }
 alias upd='converge'
