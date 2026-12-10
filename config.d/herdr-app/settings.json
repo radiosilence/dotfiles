@@ -1,15 +1,4 @@
 {
-  "quick_terminal": {
-    "key": "§",
-    "height": 0.5,
-    "fullscreen": false,
-    "slide": true,
-    "slide_duration": 0.16,
-    "auto_hide": false,
-    "opacity": 1.0,
-    "blur": 50.0,
-    "scratch": true
-  },
   "zoom": 1.0,
   "sounds": {
     "enabled": false
@@ -23,5 +12,16 @@
   "terminal_scroll_speed": 1.0,
   "minimum_contrast": 1.0,
   "option_as_alt": "on",
+  "quick_terminal": {
+    "key": "§",
+    "height": 0.5,
+    "fullscreen": false,
+    "slide": true,
+    "slide_duration": 0.2,
+    "auto_hide": false,
+    "opacity": 1.0,
+    "blur": 50.0,
+    "scratch": true
+  },
   "theme": "monokai-pro"
 }
