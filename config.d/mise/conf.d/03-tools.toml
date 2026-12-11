@@ -24,6 +24,7 @@ lsd = "latest" # Modern ls replacement
 mergiraf = "latest" # Syntax-aware git merge driver
 ni = "latest" # @antfu/ni — auto-detects project pm, wraps it with consistent verbs
 procs = "latest" # Better ps
+rickyisms = "latest"
 ripgrep = "latest"
 sfw-free = { version = "latest", bin = "sfw" } # Socket Firewall — release ships as sfw-free; ni probes for sfw
 sheldon = "latest" # Zsh plug-in manager

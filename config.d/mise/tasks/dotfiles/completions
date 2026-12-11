@@ -84,6 +84,7 @@ to-audio to-audio --completions zsh
 unfuck-xcode unfuck-xcode --completions zsh
 url2base64 url2base64 --completions zsh
 vimv vimv --completions zsh
+rickyisms rickyism --completions zsh
 EOF
 # npm's completion is a script to source, not a compdef.
 gen "$HOME/.dotfiles/config.d/zsh/conf.d/npm-completion.zsh" "npm completion" &
