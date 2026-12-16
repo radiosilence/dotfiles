@@ -76,6 +76,18 @@ Parallel work happens in worktrees under `~/workspace/<org>/worktrees/<project>/
 - Where a repo has a review bot, trigger it on new PRs and after each push.
 - Run `/code-review` without `--comment`: findings come back in the session, and posting them burns the GitHub API rate limit. Post them to the PR only when someone other than you has to act on them there, such as a review of another author's PR the user asked for.
 
+### CI/CD for personal projects
+
+Applies to the user's own repos, not professional work. PRs are for review, `main` is where a change is built and tested in full, and a release is what publishes.
+
+- **Pull request:** basic checks only (format, lint, tests). No full builds, packaging or images. Minimal Linux runners, never `macos-*`. Keep it fast: a check too slow for a PR runs on `main` instead.
+- **`main`:** the full pipeline, with every check and every build on every platform the project supports.
+- **Release:** the full pipeline, then publishing. Only for projects that have releases.
+
+Manual testing happens after merge, never from a PR build: desktop apps from the `main` build, mobile apps through TestFlight.
+
+All three are one shared pipeline: each check or build is defined once, and the triggering event decides which jobs run. Don't copy jobs into separate PR, main and release workflows.
+
 ## Docs
 
 Update docs, README and changelog with every change. Concise, non-salesy, explaining **why** rather than what. No marketing language and no breakdowns of obvious functionality.
