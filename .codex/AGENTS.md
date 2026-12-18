@@ -129,4 +129,3 @@ If a reader six months from now would find a sentence misleading, it doesn't bel
 No plan mode and no plan documents unless asked. The user prefers a short chat to align, then getting shit done; a chat plus a distilled todo list beats a plan artefact. Track work in GitHub issues, created and updated as the work happens rather than up front, which is why they stay current. Link context and assign them to the user. Use `gh`, inferring the user from `git config` or `gh api user`.
 
 An issue picked up may already be done, since issues outlive the code. Check for a PR that touched it and grep the code once; if either shows it done, close it saying what did it. Otherwise get on with it rather than proving a negative. PRs that resolve an issue say `Closes #<n>`.
-
