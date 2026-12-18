@@ -6,6 +6,8 @@ A history of this dotfiles repo from its inception in May 2018 through February 
 
 ## 2026
 
+- Added personal Codex setup so phone sessions on the Mac can use the same MCP servers.
+
 ### December
 
 **CI/CD rules for personal projects.** The global `CLAUDE.md` gains a section on them: a pull request runs the basic checks on Linux, `main` runs the full pipeline with every build, and a release publishes, all from one shared pipeline. Builds on pull requests held the scarce macOS runners and slowed review without replacing the builds on `main`. `PROJECTS.md` states the same for the radiosilence repositories.

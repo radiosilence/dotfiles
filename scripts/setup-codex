@@ -1,0 +1,33 @@
+#!/bin/bash
+set -euo pipefail
+cd "$HOME/.dotfiles"
+bin=/Applications/ChatGPT.app/Contents/Resources/codex-cli/CodexCLI.app/Contents/MacOS/codex
+mkdir -p ~/.local/bin ~/.codex
+if ! command -v codex >/dev/null || [[ $(command -v codex) == "$bin" ]]; then
+  [[ -x "$bin" ]]
+  if [[ ! -e ~/.local/bin/codex ]]; then ln -s "$bin" ~/.local/bin/codex; fi
+fi
+export PATH="$HOME/.local/bin:$PATH"
+if [[ ! -e ~/.codex/AGENTS.md ]]; then ln -s "$PWD/.codex/AGENTS.md" ~/.codex/AGENTS.md; fi
+python3 - <<'PY'
+import os
+import tomllib
+from pathlib import Path
+
+os.umask(0o077)
+config = Path.home() / ".codex/config.toml"
+with config.open("a+") as file:
+    file.seek(0)
+    existing = tomllib.loads(file.read()).get("mcp_servers", {})
+    for name in "fastmail caldav folk tfl spoons slsk koan".split():
+        url = "https://koan.blit.cc/mcp" if name == "koan" else f"https://mcp.blit.cc/{name}"
+        if name not in existing:
+            file.write(f'\n[mcp_servers.{name}]\nurl = "{url}"\n')
+        elif existing[name].get("url") != url:
+            print(f"Keeping existing {name} configuration")
+PY
+if [[ ${1:-} == --login ]]; then
+  for name in fastmail caldav folk tfl spoons slsk koan; do
+    codex mcp login "$name" || echo "Retry with codex mcp login $name" >&2
+  done
+fi
