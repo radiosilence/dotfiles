@@ -120,3 +120,11 @@ Web UI at `http://localhost:8384`. `brew services start syncthing` needs Homebre
 ## Related
 
 - [browser-schedule](https://github.com/radiosilence/browser-schedule) — Time-based browser switching for macOS
+
+## Personal Codex setup
+
+Run `scripts/setup-codex --login` with Python 3.11+ and the ChatGPT Mac app installed.
+The script links the bundled CLI and personal instructions, preserves existing MCP
+entries and opens each server’s OAuth consent page. Omit `--login` to skip consent.
+Credentials stay on the machine. Pair ChatGPT mobile with this Mac through Codex
+Remote Control and select the Mac as the host to use its MCP connections.
