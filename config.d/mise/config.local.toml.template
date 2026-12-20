@@ -14,6 +14,7 @@ include = [
   # "roles/gaming.toml",     # steam, tubele-solver
   # "roles/infra.toml",      # pulumi, hcloud, cloudflared
   # "roles/media.toml",      # ffmpeg, flac, sox, foobar2000, iina, koan, sift, yt-dlp
+  # "roles/netbird.toml",    # netbird
   # "roles/networking.toml", # nmap, iperf3, telnet, unbound
   # "roles/personal.toml",   # fastmail, caldav, tfl, mainlynorfolk
   # "roles/photo.toml",      # adobe creative cloud
