@@ -6,6 +6,7 @@
 # install.
 
 include = [
+  "roles/core.toml",
   # "roles/ai.toml",         # claude
   # "roles/audio-hw.toml",   # focusrite control
   # "roles/browsers.toml",   # zen, dia, helium, browser-schedule
