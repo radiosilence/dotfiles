@@ -8,6 +8,8 @@ A history of this dotfiles repo from its inception in May 2018 through February 
 
 ### December
 
+**Sessions do not wait for pull request CI.** The global `CLAUDE.md` said which jobs a personal pull request runs but not that nobody waits for them, so sessions kept watching checks before handing off. It now says so, along with the reason it is safe: `Checks` on `main` gates every release and deploy. Security audits join builds as `main`-only jobs. `PROJECTS.md` and the `guv` skill, which still described a full run on the release pull request, agree.
+
 **CI/CD rules for personal projects.** The global `CLAUDE.md` gains a section on them: a pull request runs the basic checks on Linux, `main` runs the full pipeline with every build, and a release publishes, all from one shared pipeline. Builds on pull requests held the scarce macOS runners and slowed review without replacing the builds on `main`. `PROJECTS.md` states the same for the radiosilence repositories.
 
 **App Store failures no longer fail `upd`.** macOS 27 dropped the private App Store endpoint mas uses to install and update apps, so `mas upgrade` fails with "No bag entry" and took the whole `mise bootstrap --upgrade` run down with it. `converge` now runs the bootstrap with only the brew, brew-cask and apt managers, then installs missing `mas:` entries as a separate step whose failure prints a warning. It no longer upgrades them: the failed upgrade also raised an App Store dialog on every run, and the App Store keeps its own apps updated. A package manager added to `[bootstrap.packages]` later has to be added to that list too.

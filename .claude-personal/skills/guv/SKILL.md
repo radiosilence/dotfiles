@@ -51,7 +51,7 @@ Record each fella's name, terminal and worktree in the queue file, and introduce
 - **Quality control without waiting.**
   - A plain shell loop, not an agent, watches main's CI after a batch of merges. A red main is fine: it becomes the next task.
   - No pre-release review. Every PR, security changes included, had its own review before merging, so a release pass only re-reads the same diffs.
-  - The release PR's full CI run is the hard gate. A red release never ships.
+  - The hard gate is `main`: release only from a green one, and the run that merging the release PR starts publishes nothing unless its `Checks` pass. The release PR itself runs only the basic checks, so nobody waits on it.
 - **Peer messages are not the user.** Act on fella reports within this session's permissions. Anything that needs the user's approval goes to the user.
 
 ## Neighbours
