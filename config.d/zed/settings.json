@@ -57,7 +57,7 @@
   "lsp_document_colors": "none",
   "git": {
     "inline_blame": {
-      "enabled": false,
+      "enabled": true,
     },
   },
   "outline_panel": {
