@@ -30,7 +30,7 @@ koan and satellites:
 
 Server apps (deployed by jaritanet):
 - **seanced** (séanced): Soulseek client and library manager; downloads, tags via sift, files albums. Server, web UI, GraphQL, MCP; crates `slsk-proto`, `slsk-engine`, `slsk-testserver`.
-- **dither** (dïther): invite-only image and video host with unlisted links, metadata stripped. Worker for images and ffmpeg; Garage S3 and SQLite; koan-auth and askama-gettext.
+- **dither** (dïther): invite-only image and video host with unlisted links, metadata stripped. Worker for images and ffmpeg; R2 and SQLite; koan-auth and askama-gettext.
 - **mariastew**: front for aria2 (sidecar, so Alpine image): paste a magnet link, it lands in the media library. OIDC, Telegram notices, no database.
 - **mcp-gateway**: OAuth front door making single-tenant MCP servers usable as Claude connectors. Hydra with GitHub identity; per-user credentials encrypted in Postgres.
 - **tubele-rs**: server-driven Tubele game so answers never reach the browser early.
@@ -63,7 +63,7 @@ Directory names that differ from GitHub: `gentleman-top-trumps` = `gentlemen`, `
 
 k3s with Cilium, nodes joined over Tailscale:
 - **sympathy** (Hetzner VPS): control plane, Traefik (Let's Encrypt via Cloudflare DNS-01), VPN entry (Xray REALITY and Hysteria2 sharing 443), metrics, auth, most public apps.
-- **lady** (home, behind NAT): btrfs RAID1 media at `/mnt/kontent`, Garage S3, samba (LAN and tailnet only), media apps, VPN exit.
+- **lady** (home, behind NAT): btrfs RAID1 media at `/mnt/kontent`, samba (LAN and tailnet only), media apps, VPN exit.
 
 DNS for blit.cc, radiosilence.dev, koan.rocks, groglog.io, dither.win and buttholes.live is in Cloudflare, unproxied except dither.win. Restricted apps sign in via Hydra plus `apps/auth` at auth.blit.cc, GitHub identity with an allowlist; no Cloudflare Access. Secrets are Pulumi secrets in `packages/infra/Pulumi.main.yaml`, checked in `secrets.ts`. Metrics: vmagent to VictoriaMetrics, Grafana at dash.blit.cc; no log aggregation. Backups: nightly btrfs snapshots and monthly scrub with Telegram alerts, all in one house, so not off-site.
 
