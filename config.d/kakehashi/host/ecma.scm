@@ -52,8 +52,8 @@
     (template_string) @injection.content
     (call_expression arguments: (template_string) @injection.content)
   ]
-  (#lua-match? @injection.language "^/%*%s*%w+%s*%*/$")
+  (#lua-match? @injection.language "^/%*%s*[%w_]+%s*%*/$")
   (#not-match? @injection.language "^/\\*\\s*(ba)?sh\\s*\\*/$")
-  (#gsub! @injection.language "^/%*%s*(%w+)%s*%*/$" "%1")
+  (#gsub! @injection.language "^/%*%s*([%w_]+)%s*%*/$" "%1")
   (#set! injection.include-children)
   (#offset! @injection.content 0 1 0 -1))

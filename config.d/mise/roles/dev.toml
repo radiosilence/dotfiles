@@ -21,7 +21,7 @@ deno = "latest" # Secure JS/TS runtime
 dexter = "latest" # Elixir LSP
 # Highlights and checks code embedded in other files. It does not install the
 # parsers its config names as a `base`, so they are installed with it.
-kakehashi = { version = "latest", postinstall = "for language in bash javascript json toml tsx typescript yaml; do kakehashi language install $language || exit 1; done" }
+kakehashi = { version = "latest", postinstall = "for language in awk bash javascript json toml tsx typescript yaml; do kakehashi language install $language || exit 1; done" }
 nano-web = "latest" # Ultrafast webserver
 oha = "latest" # Load testing
 pnpm = "latest"

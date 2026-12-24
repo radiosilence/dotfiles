@@ -7,6 +7,12 @@
 # config.d/mise/roles/dev.toml installs them, so a new base goes there too.
 searchPaths = [".", "${KAKEHASHI_DATA_DIR}"]
 
+# With this on, kakehashi looks for the parser when it first meets the language,
+# and a file that Zed asks about meanwhile can stay plain until it is edited. The
+# others that mise installs load at startup, each being the base of a host.
+[languages.awk]
+autoInstall = false
+
 [languages.bash_host]
 base = "bash"
 queries = [
