@@ -64,6 +64,7 @@ tfl tfl completions zsh
 caldav caldav completions zsh
 fastmail fastmail completions zsh
 sift sift completions zsh
+photowalker photowalker completions zsh
 bun bun completions zsh | sed '/zstyle .:completion:.*:bun.*format/d'
 deno deno completions zsh
 starship starship completions zsh
