@@ -56,6 +56,32 @@ queries = [
   { path = "./host/yaml.scm", kind = "injections" },
 ]
 
+# Shell in a JavaScript template goes through three languages, because its `${}`
+# hold JavaScript that the shell parser would trip on. kakehashi gives only the
+# outermost to language servers, so that one is the template whole, uncoloured.
+# It is read again as a template, which gives up the script without its `${}`,
+# and that is what is coloured.
+[languages.shell_template]
+base = "bash"
+queries = [
+  { path = "./host/highlights.scm", kind = "highlights" },
+  { path = "./template/whole.scm", kind = "injections" },
+]
+
+[languages.template]
+base = "typescript"
+queries = [
+  { path = "./host/highlights.scm", kind = "highlights" },
+  { path = "./template/pieces.scm", kind = "injections" },
+]
+
+[languages.shell_template_text]
+base = "bash"
+queries = [
+  { path = "${KAKEHASHI_DATA_DIR}/queries/bash/highlights.scm", kind = "highlights" },
+  { path = "./template/heredocs.scm", kind = "injections" },
+]
+
 # Its shellcheck is the wrapper beside this file, which allows for the script's
 # surroundings.
 [languageServers.bash-language-server]

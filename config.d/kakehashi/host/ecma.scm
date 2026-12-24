@@ -1,12 +1,11 @@
-; The whole template is one script, `${}` included: cut into the pieces between
-; them, a quote or heredoc opened in one piece would not close in the next. Shell
-; keeps its backticks, which read as a command substitution and tell the
-; shellcheck wrapper that `${}` and escapes are the template's.
+; A template is injected with its backticks, which tell the shellcheck wrapper
+; that `${}` and escapes are the template's.
 
-; A template that opens like a shell script, whatever it is passed to
+; A template that opens like a shell script or holds what only shell would:
+; `; then`, a heredoc, `>&2`, `|| true`
 ((template_string) @injection.content
-  (#match? @injection.content "^`\\s*(#!.*\\b(ba|z|da)?sh\\b|set -[a-z]*[eux])")
-  (#set! injection.language "bash")
+  (#match? @injection.content "^`\\s*(#!.*\\b(ba|z|da)?sh\\b|set -[a-z]*[eux])|; (then|do)\\n|<<-? ?['\"]?[A-Z]+['\"]?\\n|>&2|2>/dev/null|\\|\\| (true|exit )")
+  (#set! injection.language "shell_template")
   (#set! injection.include-children))
 
 ; Pulumi command resources, whose scripts may open with an interpolation
@@ -21,8 +20,8 @@
       (call_expression arguments: (template_string) @injection.content)
       (call_expression arguments: (arguments (call_expression arguments: (template_string) @injection.content)))
     ])))
-  (#not-match? @injection.content "^`\\s*(#!.*\\b(ba|z|da)?sh\\b|set -[a-z]*[eux])")
-  (#set! injection.language "bash")
+  (#not-match? @injection.content "^`\\s*(#!.*\\b(ba|z|da)?sh\\b|set -[a-z]*[eux])|; (then|do)\\n|<<-? ?['\"]?[A-Z]+['\"]?\\n|>&2|2>/dev/null|\\|\\| (true|exit )")
+  (#set! injection.language "shell_template")
   (#set! injection.include-children))
 
 (new_expression
@@ -42,7 +41,8 @@
     (call_expression arguments: (template_string) @injection.content)
   ]
   (#match? @_tag "^/\\*\\s*(ba)?sh\\s*\\*/$")
-  (#set! injection.language "bash")
+  (#not-match? @injection.content "^`\\s*(#!.*\\b(ba|z|da)?sh\\b|set -[a-z]*[eux])|; (then|do)\\n|<<-? ?['\"]?[A-Z]+['\"]?\\n|>&2|2>/dev/null|\\|\\| (true|exit )")
+  (#set! injection.language "shell_template")
   (#set! injection.include-children))
 
 ; /* awk */ `...`, for any other language
