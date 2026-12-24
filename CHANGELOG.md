@@ -8,6 +8,8 @@ A history of this dotfiles repo from its inception in May 2018 through February 
 
 ### December
 
+**Cloudflare's CLI.** The `infra` role installs `cf`, which manages a Cloudflare account's resources from the shell, and the completions task generates `_cf`. It is declared as `npm:cf` because mise's registry gives the short name to Cloud Foundry's CLI.
+
 **NetBird is one cask.** The `netbird` role installs `netbird-app` from homebrew/cask, NetBird's signed package, which contains the app, the CLI and the daemon. The cask in NetBird's own tap has an install step that mise cannot evaluate, which is why the role carried an install task that called `brew`; that task and the login task are gone. A machine set up from the tap has to remove `netbird-ui`, `netbird` and the tap before its next `upd`, as the two installs share a daemon. The login is kept in `/var/lib/netbird`.
 
 **hk replaces lefthook.** hk is in `03-tools.toml`, so every machine has it. Its hooks are installed per clone and shared by every worktree, and one on a branch whose `mise.toml` does not name hk would otherwise be unable to commit. The completions task generates `_hk`. This repository's own hooks move from `lefthook.yml` to `hk.pkl`, which amends the ones shared from repo-tools and so gains the private key and merge conflict checks. shfmt was skipped wherever it was not installed; `mise.toml` now provides it. The RuboCop step is gone, as there is no Ruby here.
