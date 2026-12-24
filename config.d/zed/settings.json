@@ -133,8 +133,8 @@
   },
   "theme": {
     "mode": "dark",
-    "light": "koan light",
-    "dark": "koan dark",
+    "light": "monokoan light",
+    "dark": "monokoan dark",
   },
   "wrap_guides": [100],
   "soft_wrap": "editor_width",
