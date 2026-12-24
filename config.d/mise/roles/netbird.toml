@@ -1,19 +1,4 @@
+# Self-hosted, so the first login names the server:
+# netbird login --management-url https://bird.blit.cc
 [bootstrap.packages]
-"brew:netbirdio/tap/netbird" = { os = "macos" }
-"brew-cask:netbirdio/tap/netbird-ui" = { "os" = "macos " }
-
-# NetBird's cask needs a postflight permissions step that mise cannot run.
-# [tasks."netbird:install"]
-# description = "Install the NetBird Mac client and its launch daemon"
-# run = '''
-# set -eu
-# brew tap netbirdio/tap
-# brew trust --formula netbirdio/tap/netbird
-# brew trust --cask netbirdio/tap/netbird-ui
-# brew list --formula netbird >/dev/null 2>&1 || brew install netbirdio/tap/netbird
-# brew list --cask netbird-ui >/dev/null 2>&1 || brew install --cask netbirdio/tap/netbird-ui
-# '''
-#
-# [tasks."netbird:login"]
-# description = "Sign into Jaritanet without starting the tunnel"
-# run = "netbird login --management-url https://bird.blit.cc"
+"brew-cask:netbird-app" = { os = "macos" }
