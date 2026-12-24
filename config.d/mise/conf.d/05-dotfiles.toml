@@ -32,6 +32,7 @@ exclude = [".gitignore"]
 "~/.config/ghostty" = { mode = "symlink" }
 "~/.config/helix" = { mode = "symlink" }
 "~/.config/k9s" = { mode = "symlink" }
+"~/.config/kakehashi" = { mode = "symlink" }
 "~/.config/koan" = { mode = "symlink" }
 "~/.config/lig" = { mode = "symlink" }
 "~/.config/lima" = { mode = "symlink" }

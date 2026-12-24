@@ -1,0 +1,63 @@
+# kakehashi highlights and checks code embedded in other files. Zed's
+# zed-kakehashi extension opens each file as `<language>_host`. A host's
+# highlight query is empty, because Zed already highlights it, and its injection
+# query, in host/, says which regions hold another language.
+#
+# A host's `base` parser is not installed on demand. The kakehashi entry in
+# config.d/mise/roles/dev.toml installs them, so a new base goes there too.
+searchPaths = [".", "${KAKEHASHI_DATA_DIR}"]
+
+[languages.bash_host]
+base = "bash"
+queries = [
+  { path = "./host/highlights.scm", kind = "highlights" },
+  { path = "./queries/bash/injections.scm", kind = "injections" },
+]
+
+[languages.javascript_host]
+base = "javascript"
+queries = [
+  { path = "./host/highlights.scm", kind = "highlights" },
+  { path = "./host/ecma.scm", kind = "injections" },
+]
+
+[languages.json_host]
+base = "json"
+queries = [
+  { path = "./host/highlights.scm", kind = "highlights" },
+  { path = "./host/json.scm", kind = "injections" },
+]
+
+[languages.toml_host]
+base = "toml"
+queries = [
+  { path = "./host/highlights.scm", kind = "highlights" },
+  { path = "./host/toml.scm", kind = "injections" },
+]
+
+[languages.tsx_host]
+base = "tsx"
+queries = [
+  { path = "./host/highlights.scm", kind = "highlights" },
+  { path = "./host/ecma.scm", kind = "injections" },
+]
+
+[languages.typescript_host]
+base = "typescript"
+queries = [
+  { path = "./host/highlights.scm", kind = "highlights" },
+  { path = "./host/ecma.scm", kind = "injections" },
+]
+
+[languages.yaml_host]
+base = "yaml"
+queries = [
+  { path = "./host/highlights.scm", kind = "highlights" },
+  { path = "./host/yaml.scm", kind = "injections" },
+]
+
+# Its shellcheck is the wrapper beside this file, which allows for the script's
+# surroundings.
+[languageServers.bash-language-server]
+cmd = ["sh", "-c", "SHELLCHECK_PATH=$HOME/.config/kakehashi/shellcheck exec bash-language-server start"]
+languages = ["bash"]

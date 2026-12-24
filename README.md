@@ -35,7 +35,7 @@ Run `upd` (or `converge`) anytime to update everything: it pulls this repo and r
 - **`config.d/mise`** — global mise config: tools, and the `mise bootstrap` sections for packages, roles, links and setup tasks
 - **Tool management** — mise for runtimes, and for Homebrew, App Store and apt packages
 - **Terminal configs** — ghostty, herdr-app, starship prompt
-- **Editor configs** — helix (LSP, tree-sitter, formatters for 15+ languages), zed
+- **Editor configs** — helix (LSP, tree-sitter, formatters for 15+ languages), zed, and kakehashi for the scripts embedded in YAML, TOML and TypeScript
 
 ## Documentation
 
