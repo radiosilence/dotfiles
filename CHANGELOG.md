@@ -8,7 +8,7 @@ A history of this dotfiles repo from its inception in May 2018 through February 
 
 ### December
 
-**Monokoan, a theme for Zed and Herdr.** Monokai Pro's arrangement in kōan's colours: red keywords, green functions, yellow strings, purple numbers, cyan types and orange parameters, softened to sit beside the mint accent on the ground of kōan's design (`docs/design/koan-theme.md` in the koan repository). `zed/themes/monokoan.json` holds a dark and a light one, and `herdr-app/themes/` has a file for each. Every text colour has at least 4.5:1 on its ground. Both applications use the dark one; Monokai Pro and Zedokai are still installed.
+**Monokoan, a theme for Zed and Herdr.** Monokai Pro's six hues in Monokai Pro's arrangement (red keywords, green functions, yellow strings, purple numbers, cyan types, orange parameters), a little less saturated, on the plain greys of kōan's design with its mint as the accent. `zed/themes/monokoan.json` holds a dark and a light one, and `herdr-app/themes/` has a file for each. Every text colour has at least 4.5:1 on its ground. Herdr reads a changed theme again after `herdr-app do layout.switch --name main-usage`. Monokai Pro and Zedokai are still installed.
 
 **Sessions do not wait for pull request CI.** The global `CLAUDE.md` said which jobs a personal pull request runs but not that nobody waits for them, so sessions kept watching checks before handing off. It now says so, along with the reason it is safe: `Checks` on `main` gates every release and deploy. Security audits join builds as `main`-only jobs. `PROJECTS.md` and the `guv` skill, which still described a full run on the release pull request, agree.
 
