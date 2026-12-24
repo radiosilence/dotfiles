@@ -1,0 +1,38 @@
+// This repository's git hooks. The base is hk/rust.pkl in radiosilence/repo-tools,
+// for its shellcheck, actionlint, merge conflict and private key checks; its Rust
+// steps match nothing here. `hk install --mise` installs them.
+amends "hk:/git/github.com/radiosilence/repo-tools@~main/hk/rust.pkl"
+
+steps {
+  ["shfmt"] {
+    glob = "**/*.{sh,bash}"
+    check = "shfmt -d -s -i 2 {{files}}"
+    fix = "shfmt -w -s -i 2 {{files}}"
+  }
+}
+
+hooks {
+  ["pre-push"] {
+    steps {
+      // The scripts have no extension, so this goes by directory and shebang.
+      ["zsh-syntax"] {
+        glob = List("scripts/**", "zsh-plugins/**")
+        check = """
+          for f in {{files}}; do
+            case "$f" in
+              */functions/* | *.zsh) ;;
+              *) head -1 "$f" | grep -q zsh || continue ;;
+            esac
+            zsh -n "$f" || exit 1
+          done
+          """
+      }
+      // A completion that no longer parses is the failure zarg exists to prevent,
+      // so all three shells have to accept what it emits.
+      ["completions"] {
+        glob = List("scripts/**", "zsh-plugins/zarg/**")
+        check = "zsh-plugins/zarg/check-completions.zsh"
+      }
+    }
+  }
+}

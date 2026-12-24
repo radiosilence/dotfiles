@@ -13,6 +13,7 @@ git-lfs = "latest" # Large file storage
 gh = "latest"
 glow = "latest" # Terminal Markdown renderer
 helix = "latest" # Terminal text editor (nightly)
+hk = "latest" # Git hooks; global so a branch without hk in its mise.toml can still commit
 hyperfine = "latest" # Benchmarking
 jq = "latest" # JSON processor
 k9s = "latest"

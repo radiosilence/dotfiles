@@ -1,3 +1,5 @@
 [tools]
-lefthook = "latest"
+actionlint = "latest"
+hk = "latest"
 shellcheck = "latest"
+shfmt = "latest"
