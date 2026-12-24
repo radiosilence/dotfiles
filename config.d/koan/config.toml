@@ -11,7 +11,7 @@ fade_on_pause = true
 [remote]
 username = ""
 transcode_quality = "original"
-download_workers = 5
+download_workers = 7
 auto_sync = true
 auto_sync_interval_mins = 60
 

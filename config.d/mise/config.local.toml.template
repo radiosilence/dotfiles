@@ -13,7 +13,7 @@ include = [
   # "roles/dev.toml",        # zed, fork, lens, postgres; rust, deno, bun, pnpm, LSPs
   # "roles/docker.toml",     # orbstack
   # "roles/gaming.toml",     # steam, tubele-solver
-  # "roles/infra.toml",      # pulumi, hcloud, cloudflared
+  # "roles/infra.toml",      # pulumi, hcloud, cf (cloudflare), cloudflared
   # "roles/media.toml",      # ffmpeg, flac, sox, foobar2000, iina, koan, sift, yt-dlp
   # "roles/netbird.toml",    # netbird
   # "roles/networking.toml", # nmap, iperf3, telnet, unbound

@@ -28,6 +28,7 @@ while read -r tool cmd; do
 done <<'EOF'
 argocd argocd completion zsh
 buf buf completion zsh
+cf cf complete zsh
 dagger dagger completion zsh
 docker docker completion zsh
 glow glow completion zsh

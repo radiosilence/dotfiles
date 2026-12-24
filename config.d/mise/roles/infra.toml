@@ -1,5 +1,6 @@
 # Cloud and infrastructure as code
 [tools]
+"npm:cf" = "latest" # Cloudflare CLI; plain `cf` is Cloud Foundry's
 cloudflared = "latest"
 hcloud = "latest"
 pulumi = "latest"
