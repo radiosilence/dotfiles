@@ -1,0 +1,31 @@
+#!/bin/sh
+# Runs shellcheck on a script embedded in another file. kakehashi passes the
+# script on as it stands there: indented, with the `-` of a `|-` block, and with
+# the `${{ }}` of a GitHub workflow or, in the backticks of a JavaScript template,
+# the template's own `${}` and escapes. All of those are masked at their own
+# width, so that a finding's position holds in the file.
+#
+# bash-language-server runs this for `shellcheck`, always with --format=json1.
+set -eu
+
+script=$(cat)
+
+indent=$(printf '%s\n' "$script" | perl -ne '
+  next if $. == 1 && /^[-+\d]+$/ or !/\S/;
+  /^ */; $n = $+[0] if !defined $n || $+[0] < $n;
+  END { print $n // 0 }')
+
+printf '%s\n' "$script" | INDENT=$indent perl -0777 -pe '
+  sub mask { $_[0] =~ s/\S/x/gr }
+  s/\A[-+\d]+$//m;
+  s/^ {$ENV{INDENT}}//gm;
+  s/\$\{\{.*?\}\}/mask($&)/gse;
+  if (s/\A`(.*)`\s*\z/ $1 \n/s) {
+    s{\\\\(\n)|\\([\\\$`])|\$(\{(?:[^{}]|(?3))*\})}
+     {defined $1 ? " \\\n" : defined $2 ? "x$2" : mask($&)}ge;
+  }' |
+  # Findings about values and variables that the rest of the file supplies or
+  # uses. actionlint excludes most of the same ones.
+  shellcheck --exclude=SC1091,SC2034,SC2043,SC2050,SC2153,SC2154,SC2157,SC2193,SC2194 "$@" |
+  jq --argjson indent "$indent" \
+    '(.comments[] | (.column, .endColumn, (.fix.replacements[]? | .column, .endColumn))) += $indent'

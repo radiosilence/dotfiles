@@ -147,12 +147,24 @@
     "enable_preview_from_file_finder": true,
     "enable_keep_preview_on_code_navigation": true,
   },
+  // kakehashi colours embedded code, such as shell in YAML, with semantic tokens,
+  // which are off by default. ~/.config/kakehashi says what it looks for.
   "languages": {
+    "Docker Compose": {
+      "semantic_tokens": "combined",
+    },
+    "JavaScript": {
+      "semantic_tokens": "combined",
+    },
     "Shell Script": {
+      "semantic_tokens": "combined",
+      // Last, so that bash-language-server stays the one that formats.
+      "language_servers": ["...", "kakehashi"],
       "colorize_brackets": true,
       "format_on_save": "on",
     },
     "TypeScript": {
+      "semantic_tokens": "combined",
       // If you don't disable them runs all of them which breaks shit
       "language_servers": [
         "typescript-ls",
@@ -171,6 +183,7 @@
       ],
     },
     "TSX": {
+      "semantic_tokens": "combined",
       // If you don't disable them runs all of them which breaks shit
       "language_servers": [
         "typescript-ls",
@@ -261,6 +274,7 @@
       ],
     },
     "YAML": {
+      "semantic_tokens": "combined",
       "prettier": { "allowed": false },
       "formatter": { "language_server": { "name": "oxfmt" } },
     },
@@ -271,11 +285,13 @@
       "colorize_brackets": true,
     },
     "JSON": {
+      "semantic_tokens": "combined",
       "colorize_brackets": true,
       "prettier": { "allowed": false },
       "formatter": { "language_server": { "name": "oxfmt" } },
     },
     "TOML": {
+      "semantic_tokens": "combined",
       "language_servers": ["tombi", "..."],
     },
     "HTML": {
