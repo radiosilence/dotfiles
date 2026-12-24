@@ -8,6 +8,8 @@ A history of this dotfiles repo from its inception in May 2018 through February 
 
 ### December
 
+**A kōan theme for Zed and Herdr.** `zed/themes/koan.json` and `herdr-app/themes/koan.json`, with `koan-light` beside them, take the tokens of kōan's design (`docs/design/koan-theme.md` in the koan repository) and the colours that koan.rocks gives code: keywords in mint, strings in rose, types and numbers in amber, functions in blue. The terminal colours follow from the same set, and every text colour has at least 4.5:1 on its ground. Both applications use the dark one; Monokai Pro and Zedokai are still installed.
+
 **Sessions do not wait for pull request CI.** The global `CLAUDE.md` said which jobs a personal pull request runs but not that nobody waits for them, so sessions kept watching checks before handing off. It now says so, along with the reason it is safe: `Checks` on `main` gates every release and deploy. Security audits join builds as `main`-only jobs. `PROJECTS.md` and the `guv` skill, which still described a full run on the release pull request, agree.
 
 **CI/CD rules for personal projects.** The global `CLAUDE.md` gains a section on them: a pull request runs the basic checks on Linux, `main` runs the full pipeline with every build, and a release publishes, all from one shared pipeline. Builds on pull requests held the scarce macOS runners and slowed review without replacing the builds on `main`. `PROJECTS.md` states the same for the radiosilence repositories.
