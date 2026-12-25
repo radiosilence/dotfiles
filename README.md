@@ -107,7 +107,7 @@ timestamp. Without `~/REMINDERS.md` the hook does nothing.
 - `conf.d/05-dotfiles.toml` links `config.d` into `~/.config` and `.claude-personal` into `~/.claude-personal`, and clones grove. Application directories are linked whole, so what an application writes lands in the checkout; herdr-app keeps state beside its config, so its tracked files are linked one by one, as any new `config.d` directory without an entry would be. The work profile is local-only, so its links live in `config.local.toml` on the machines that have one: mise stops on a missing source.
 - `tasks/bootstrap` holds what no section can declare: the PAM edit with its revert, Rosetta, git signing from 1Password, the SSH remote and agent, the gitconfig include and Claude Code. It runs on every bootstrap, so each step checks first.
 
-Casks that Homebrew installed before the switch stay Homebrew's: mise counts them as installed and never upgrades them, so a post-packages hook runs `brew upgrade --cask --greedy` wherever `brew` exists. mise's brew manager runs only on Apple Silicon, so an Intel Mac gets casks and App Store apps but no formulae.
+Casks that Homebrew installed before the switch stay Homebrew's: mise counts them as installed and never upgrades them, so a post-packages hook runs `brew upgrade --cask --greedy-auto-updates` wherever `brew` exists, without asking. Casks with `version :latest` are left to update themselves, because Homebrew would reinstall them on every run. mise's brew manager runs only on Apple Silicon, so an Intel Mac gets casks and App Store apps but no formulae.
 
 ## Syncthing
 

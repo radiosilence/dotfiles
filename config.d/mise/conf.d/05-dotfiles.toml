@@ -69,11 +69,16 @@ exclude = [".gitignore"]
 [bootstrap.directories."~/.ssh"]
 mode = "0700"
 
+# Homebrew asks before upgrading unless HOMEBREW_NO_ASK is set. Plain --greedy
+# would add `version :latest` casks, which `brew upgrade` reinstalls on every run
+# once their download changes: only `brew install` records the new checksum.
+# dither@main and koan-app@main are the ones in use, and both update themselves.
 [bootstrap.hooks.post-packages]
 description = "Upgrade what Homebrew installed and mise leaves to Homebrew"
 run = '''
 if command -v brew >/dev/null; then
-  brew upgrade --cask --greedy --quiet || echo "brew upgrade --cask failed; continuing" >&2
+  export HOMEBREW_NO_ASK=1
+  brew upgrade --cask --greedy-auto-updates --quiet || echo "brew upgrade --cask failed; continuing" >&2
   if brew list --formula mise >/dev/null 2>&1; then
     brew upgrade --quiet mise || echo "brew upgrade mise failed; continuing" >&2
   fi
