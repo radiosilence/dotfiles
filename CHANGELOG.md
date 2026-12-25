@@ -8,6 +8,8 @@ A history of this dotfiles repo from its inception in May 2018 through February 
 
 ### December
 
+**kakehashi runs bash-lsp.** [bash-lsp](https://github.com/radiosilence/bash-lsp), a port of bash-language-server to Rust, checks the scripts embedded in other files. It runs shellcheck as soon as a script changes, where bash-language-server waits half a second, and checks every script in a file that was open when Zed started. The `dev` role installs it with shellcheck and shfmt, which until then were on the path only in repositories that pin them. Helix still uses bash-language-server.
+
 **Fujifilm's Mac apps.** The `photo` role installs Tether App, which receives photos over USB or Wi-Fi as they are taken, and X RAW Studio, which converts raws with the camera's own processor over USB. PC AutoSave, which copies a card over Wi-Fi from older cameras, has no cask.
 
 **Completions for photowalker.** The completions task generates `_photowalker`. It needs a photowalker that has the `completions` command, which 0.0.1 does not, and is skipped until then.

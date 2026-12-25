@@ -90,6 +90,8 @@ queries = [
 
 # Its shellcheck is the wrapper beside this file, which allows for the script's
 # surroundings.
+# The name is the one the zed-kakehashi extension gives its shell server, so that
+# this replaces it. Under another both would run and report everything twice.
 [languageServers.bash-language-server]
-cmd = ["sh", "-c", "SHELLCHECK_PATH=$HOME/.config/kakehashi/shellcheck exec bash-language-server start"]
+cmd = ["sh", "-c", "SHELLCHECK_PATH=$HOME/.config/kakehashi/shellcheck exec bash-lsp start"]
 languages = ["bash"]

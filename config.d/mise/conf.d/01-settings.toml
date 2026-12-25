@@ -18,6 +18,7 @@ activate_shims = false
 minimum_release_age_excludes = [
   "askama-analyzer",
   "aube",
+  "bash-lsp",
   "deno",
   "koan",
   "muzamana",

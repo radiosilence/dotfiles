@@ -5,7 +5,7 @@
 # the template's own `${}` and escapes. All of those are masked at their own
 # width, so that a finding's position holds in the file.
 #
-# bash-language-server runs this for `shellcheck`, always with --format=json1.
+# bash-lsp runs this for `shellcheck`, always with --format=json1.
 set -eu
 
 script=$(cat)
