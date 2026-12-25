@@ -28,6 +28,7 @@ minimum_release_age_excludes = [
   "fastmail",
   "photowalker",
   "codeowners-lsp",
+  "rust",
   "caldav",
   "rickyisms",
   "sift",
