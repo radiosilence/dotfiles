@@ -6,6 +6,8 @@ A history of this dotfiles repo from its inception in May 2018 through February 
 
 ## 2026
 
+- Added personal Codex setup so phone sessions on the Mac can use the same MCP servers.
+
 ### December
 
 **Fujifilm's Mac apps.** The `photo` role installs Tether App, which receives photos over USB or Wi-Fi as they are taken, and X RAW Studio, which converts raws with the camera's own processor over USB. PC AutoSave, which copies a card over Wi-Fi from older cameras, has no cask.
