@@ -18,7 +18,7 @@ include = [
   # "roles/netbird.toml",    # netbird
   # "roles/networking.toml", # nmap, iperf3, telnet, unbound
   # "roles/personal.toml",   # fastmail, caldav, tfl, mainlynorfolk
-  # "roles/photo.toml",      # adobe creative cloud
+  # "roles/photo.toml",      # adobe creative cloud, fujifilm tether app and x raw studio
   # "roles/sharing.toml",    # syncthing
   # "roles/social.toml",     # discord, signal, telegram, whatsapp
   # "roles/tailscale.toml",  # tailscale

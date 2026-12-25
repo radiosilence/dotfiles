@@ -1,2 +1,7 @@
 [bootstrap.packages]
 "brew-cask:adobe-creative-cloud" = { os = "macos" }
+"brew-cask:fujifilm-tether-app" = { os = "macos" }
+"brew-cask:fujifilm-x-raw-studio" = { os = "macos" }
+
+[tools]
+photowalker = "latest"

@@ -26,6 +26,7 @@ minimum_release_age_excludes = [
   "nano-web",
   "watchwoman",
   "fastmail",
+  "photowalker",
   "codeowners-lsp",
   "caldav",
   "rickyisms",
