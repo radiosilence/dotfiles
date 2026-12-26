@@ -25,9 +25,9 @@
 set -uo pipefail
 
 INTERVAL=${INTERVAL:-60}
-MEM_FREE_MIN=${MEM_FREE_MIN:-10}    # percent free, from memory_pressure
-DISK_FREE_MIN=${DISK_FREE_MIN:-30}  # GB free on the data volume; sweeps start at 50, this is the alarm
-COOLDOWN=${COOLDOWN:-900}           # seconds before the same breach alerts again
+MEM_FREE_MIN=${MEM_FREE_MIN:-10}   # percent free, from memory_pressure
+DISK_FREE_MIN=${DISK_FREE_MIN:-30} # GB free on the data volume; sweeps start at 50, this is the alarm
+COOLDOWN=${COOLDOWN:-900}          # seconds before the same breach alerts again
 
 dir=${XDG_CACHE_HOME:-$HOME/.cache}/guv
 lock=$dir/watchdog.lock
@@ -46,15 +46,15 @@ sample() {
 
 breaches() {
   local out=""
-  (( mem < MEM_FREE_MIN )) && out+="memory ${mem}% free, swap ${swap} used; "
-  (( disk < DISK_FREE_MIN )) && out+="disk ${disk}G free; "
+  ((mem < MEM_FREE_MIN)) && out+="memory ${mem}% free, swap ${swap} used; "
+  ((disk < DISK_FREE_MIN)) && out+="disk ${disk}G free; "
   printf '%s' "${out%; }"
 }
 
 hold_lock() {
   [[ $(cat "$lock/pid" 2>/dev/null) == "$$" ]] && return 0
   if mkdir "$lock" 2>/dev/null; then
-    echo $$ > "$lock/pid"
+    echo $$ >"$lock/pid"
     return 0
   fi
   local holder
@@ -74,10 +74,16 @@ live_entries() {
 project_of() {
   local cwd=$1
   case $cwd in
-    */worktrees/*) cwd=${cwd#*/worktrees/}; echo "${cwd%%/*}" ;;
-    "$HOME"/workspace/*/*) cwd=${cwd#"$HOME"/workspace/*/}; echo "${cwd%%/*}" ;;
-    "$HOME"/.dotfiles*) echo dotfiles ;;
-    *) echo other ;;
+  */worktrees/*)
+    cwd=${cwd#*/worktrees/}
+    echo "${cwd%%/*}"
+    ;;
+  "$HOME"/workspace/*/*)
+    cwd=${cwd#"$HOME"/workspace/*/}
+    echo "${cwd%%/*}"
+    ;;
+  "$HOME"/.dotfiles*) echo dotfiles ;;
+  *) echo other ;;
   esac
 }
 
@@ -86,8 +92,8 @@ books() {
   ps -Ao pid=,pcpu=,rss= | awk '$2 > 0.5' | while read -r pid cpu rss; do
     cwd=$(lsof -a -p "$pid" -d cwd -Fn 2>/dev/null | sed -n 's/^n//p')
     printf '%s %s %s\n' "$(project_of "${cwd:-/}")" "$cpu" "$rss"
-  done | awk '{c[$1]+=$2; m[$1]+=$3} END {for (p in c) printf "%6.0f%% %7.0fM  %s\n", c[p], m[p]/1024, p}' \
-    | sort -rn
+  done | awk '{c[$1]+=$2; m[$1]+=$3} END {for (p in c) printf "%6.0f%% %7.0fM  %s\n", c[p], m[p]/1024, p}' |
+    sort -rn
 }
 
 sign_file() {
@@ -95,21 +101,28 @@ sign_file() {
 }
 
 sign() {
-  printf '%s\n' "$1" > "$(sign_file "${GUV:?set GUV as for the watchdog}")"
+  printf '%s\n' "$1" >"$(sign_file "${GUV:?set GUV as for the watchdog}")"
 }
 
 case ${1:-} in
-  books) books; exit 0 ;;
-  sign) sign "${2:?usage: watchdog.sh sign <text>}"; exit ;;
-  guvs)
-    for f in $(live_entries); do
-      g=$(head -1 "$f")
-      s=$(cat "$(sign_file "$g")" 2>/dev/null)
-      printf '%s (%s): %s\n' "${g% *}" "${g##* }" "${s:-(no sign yet)}"
-    done
-    exit 0 ;;
-  ''|status) ;;
-  *) echo "unknown command '$1'; use status, books, sign or guvs, or no argument to watch" >&2; exit 2 ;;
+books)
+  books; exit 0
+  ;;
+sign)
+  sign "${2:?usage: watchdog.sh sign <text>}"; exit
+  ;;
+guvs)
+  for f in $(live_entries); do
+    g=$(head -1 "$f")
+    s=$(cat "$(sign_file "$g")" 2>/dev/null)
+    printf '%s (%s): %s\n' "${g% *}" "${g##* }" "${s:-(no sign yet)}"
+  done
+  exit 0
+  ;;
+'' | status) ;;
+*)
+  echo "unknown command '$1'; use status, books, sign or guvs, or no argument to watch" >&2; exit 2
+  ;;
 esac
 
 sample
@@ -120,9 +133,9 @@ if [[ ${1:-} == status ]]; then
 fi
 
 trap '[[ $(cat "$lock/pid" 2>/dev/null) == "$$" ]] && rm -rf "$lock"; rm -f "$registry/$$"' EXIT
-[[ -n ${GUV:-} ]] && echo "$GUV" > "$registry/$$"
+[[ -n ${GUV:-} ]] && echo "$GUV" >"$registry/$$"
 echo "watchdog: $status"
-seen=$(wc -l < "$alerts")
+seen=$(wc -l <"$alerts")
 prev=""
 
 while sleep "$INTERVAL"; do
@@ -130,16 +143,16 @@ while sleep "$INTERVAL"; do
     sample
     now=$(breaches)
     if [[ -n $now && -n $prev ]]; then
-      kinds=$(sed -E 's/ [^;]*//g' <<< "$now")
+      kinds=$(sed -E 's/ [^;]*//g' <<<"$now")
       last=$(grep -F " $kinds " "$alerts" | tail -1 | cut -d' ' -f1)
-      if (( $(date +%s) - ${last:-0} >= COOLDOWN )); then
-        echo "$(date +%s) $kinds $(date '+%H:%M') $now" >> "$alerts"
+      if (($(date +%s) - ${last:-0} >= COOLDOWN)); then
+        echo "$(date +%s) $kinds $(date '+%H:%M') $now" >>"$alerts"
       fi
       now=""
     fi
     prev=$now
   fi
-  if (( $(wc -l < "$alerts") > seen )); then
+  if (($(wc -l <"$alerts") > seen)); then
     echo "watchdog: $(tail -1 "$alerts" | cut -d' ' -f3-)"
     exit 1
   fi

@@ -6,10 +6,13 @@
 # macOS. mise's brew manager also runs on Linux, so every `brew:` and
 # `brew-cask:` entry carries `os = "macos"`: formulae would install into
 # Linuxbrew, and a cask without a Linux build fails there rather than being
-# skipped. `mas:` entries are skipped on Linux without it.
+# skipped. `mas:` entries are skipped on Linux without it. The brew manager needs
+# Apple Silicon: an Intel Mac gets the casks and App Store apps but no formulae.
 #
 # Per-machine roles live in ../roles and are pulled in by `include` in the
-# gitignored ../config.local.toml; one-off packages can go there directly.
+# gitignored ../config.local.toml; one-off packages can go there directly. They
+# are not config environments, because one set globally also loads every
+# project's mise.<env>.toml.
 
 [bootstrap.brew]
 # Take over an identical app already in /Applications instead of replacing
@@ -25,17 +28,15 @@ gnupg = "latest"
 rsync = "latest"
 zsh = "latest"
 
-# Headless Linux base. aria2c, unzip, lsof and exiftool back parallel-dl-extract,
-# kill-port and clean-exif; macOS ships the rest.
+# Headless Linux base, which macOS ships. The kill-port task needs lsof.
 "apt:ca-certificates" = "latest"
-"apt:libimage-exiftool-perl" = "latest"
 "apt:lsof" = "latest"
 "apt:unzip" = "latest"
 
 "brew:coreutils" = { os = "macos" }
 "brew:findutils" = { os = "macos" }
 "brew:openssl@3" = { os = "macos" }
-"brew:libressl" = { os = "macos" } # shadows /usr/bin/openssl (LibreSSL 3.3.6, 2021); see 16-shadows.zsh
+"brew:libressl" = { os = "macos" } # shadows /usr/bin/openssl (LibreSSL 3.3.6, 2021); see 10-path.zsh
 "brew:node" = { os = "macos" } # a global npm for mise's npm: backend even when aube is the resolver
 "brew:uv" = { os = "macos" } # global uv/uvx for mise's pipx: backend; packages install before tools
 "brew:pam-reattach" = { os = "macos" } # Touch ID for sudo inside detached terminal sessions
@@ -46,8 +47,6 @@ zsh = "latest"
 "brew:llvm" = { os = "macos" }
 
 # CLI utils
-"brew:fcp" = { os = "macos" }
-"brew:htop" = { os = "macos" }
 "brew:btop" = { os = "macos" }
 "brew:mas" = { os = "macos" } # on PATH from the second run, so mas: entries install then
 "brew:tokei" = { os = "macos" }

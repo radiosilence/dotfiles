@@ -1,3 +1,11 @@
+// Vendored from https://github.com/berkeatac/herdr-usage-bar at 422ae65. Keep these changes when
+// updating it: only Claude shows by default, usage refreshes every 30 seconds instead of every two
+// minutes, and collect.py is given CLAUDE_CONFIG_DIR and reads the Keychain item that Claude Code
+// uses with it, which upstream skips. layouts/main-usage.json is the shipped main layout with this
+// block added, under a name of its own because app updates overwrite the shipped ones.
+//
+// On a new machine, click Retry Keychain in the Claude popup and choose Always Allow. The app does
+// not notice edits here, since it does not follow links: switch to another layout and back.
 import { View, div, svg } from "gpui-kit";
 import { Button, Checkbox, h_flex, v_flex } from "gpui-base";
 import { appHome, home, exec, theme, props, openOverlay, closeOverlay,

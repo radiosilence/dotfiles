@@ -1,2 +1,3 @@
 [bootstrap.packages]
+# Start it with `syncthing serve --no-browser`: `brew services` needs Homebrew.
 "brew:syncthing" = { os = "macos" }

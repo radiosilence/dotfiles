@@ -1,9 +1,6 @@
-# Bat (better cat) configuration
 command -v bat >/dev/null || return
 
-alias bat='bat \
-  --map-syntax="*.kubeconfig:YAML" \
-  --map-syntax="config:YAML"'
+alias bat='bat --map-syntax="*.kubeconfig:YAML" --map-syntax="config:YAML"'
 
 # cat should dump, never page — plain `bat` paged big files a screenful (or, with a
 # broken pager, a line) at a time and could hang waiting on less.

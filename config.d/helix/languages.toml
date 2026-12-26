@@ -15,6 +15,10 @@ args = ["server"]
 command = "tsgo"
 args = ["lsp"]
 
+[language-server.oxlint]
+command = "oxlint"
+args = ["--lsp"]
+
 [language-server.yaml-language-server]
 config = { yaml = { validation = true, schemaStore = { enable = true } } }
 
@@ -51,61 +55,63 @@ language-servers = ["tombi"]
 [[language]]
 name = "yaml"
 auto-format = true
+formatter = { command = "oxfmt", args = ["--stdin-filepath", "%{buffer_name}"] }
 
 [[language]]
 name = "json"
 auto-format = true
-formatter = { command = "prettier", args = ["--parser", "json"] }
+formatter = { command = "oxfmt", args = ["--stdin-filepath", "%{buffer_name}"] }
 
 [[language]]
 name = "markdown"
 auto-format = true
-formatter = { command = "prettier", args = ["--parser", "markdown"] }
+formatter = { command = "oxfmt", args = ["--stdin-filepath", "%{buffer_name}"] }
 
 [[language]]
+# Formatting re-indents <pre> blocks, which changes the code they show.
 name = "html"
-auto-format = true
-formatter = { command = "prettier", args = ["--parser", "html"] }
+auto-format = false
+formatter = { command = "oxfmt", args = ["--stdin-filepath", "%{buffer_name}"] }
 
 [[language]]
 name = "css"
 auto-format = true
-formatter = { command = "prettier", args = ["--parser", "css"] }
+formatter = { command = "oxfmt", args = ["--stdin-filepath", "%{buffer_name}"] }
 
 [[language]]
 name = "scss"
 auto-format = true
-formatter = { command = "prettier", args = ["--parser", "scss"] }
+formatter = { command = "oxfmt", args = ["--stdin-filepath", "%{buffer_name}"] }
 
 [[language]]
 name = "bash"
 auto-format = true
 language-servers = ["bash-ls-rs"]
-formatter = { command = "shfmt" }
+formatter = { command = "shfmt", args = ["--filename", "%{buffer_name}"] }
 
 [[language]]
 name = "javascript"
 auto-format = true
-formatter = { command = "prettier", args = ["--parser", "typescript"] }
-language-servers = ["tsgo", "vscode-eslint-language-server"]
+formatter = { command = "oxfmt", args = ["--stdin-filepath", "%{buffer_name}"] }
+language-servers = ["tsgo", "oxlint"]
 
 [[language]]
 name = "typescript"
 auto-format = true
-formatter = { command = "prettier", args = ["--parser", "typescript"] }
-language-servers = ["tsgo", "vscode-eslint-language-server"]
+formatter = { command = "oxfmt", args = ["--stdin-filepath", "%{buffer_name}"] }
+language-servers = ["tsgo", "oxlint"]
 
 [[language]]
 name = "tsx"
 auto-format = true
-formatter = { command = "prettier", args = ["--parser", "typescript"] }
-language-servers = ["tsgo", "vscode-eslint-language-server"]
+formatter = { command = "oxfmt", args = ["--stdin-filepath", "%{buffer_name}"] }
+language-servers = ["tsgo", "oxlint"]
 
 [[language]]
 name = "jsx"
 auto-format = true
-formatter = { command = "prettier", args = ["--parser", "typescript"] }
-language-servers = ["tsgo", "vscode-eslint-language-server"]
+formatter = { command = "oxfmt", args = ["--stdin-filepath", "%{buffer_name}"] }
+language-servers = ["tsgo", "oxlint"]
 
 [[language]]
 name = "jsonnet"

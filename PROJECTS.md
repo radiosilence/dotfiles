@@ -48,7 +48,7 @@ Web toolkit and editor tooling:
 - **sando**: `sdo` CLI to serve, build, prerender and fingerprint askama/axum sites.
 - **theme**: superseded by koan-kit-web; do not add to it.
 
-Infrastructure and tools: **jaritanet** (all infra as Pulumi TypeScript, below), **nano-web** (in-memory pre-compressing static server; base image for sites), **blit-workflows** (shared Actions: multi-arch images, notarisation, AMIs), **repo-tools** (cross-repo scripts like `bump.sh`), **grove** (Herdr mod opening worktrees, PRs and issues as spaces), **watchwoman** (watchman replacement, jj-aware), **browser-schedule** (macOS default-browser router by time and URL).
+Infrastructure and tools: **jaritanet** (all infra as Pulumi TypeScript, below), **nano-web** (in-memory pre-compressing static server; base image for sites), **blit-workflows** (shared Actions: multi-arch images, notarisation, AMIs), **repo-tools** (cross-repo scripts like `bump.sh`), **grove** (Herdr mod opening worktrees, PRs and issues as spaces), **watchwoman** (watchman replacement, jj-aware), **browser-schedule** (macOS default-browser router by time and URL), **zarg** (argument parsing for zsh scripts, with completions).
 
 Other apps:
 - **sbr**: sing-box-compatible proxy core for iOS/macOS packet tunnels; CLI, C ABI, GPUI GUI, Swift app, sbr.blit.cc.

@@ -1,0 +1,30 @@
+# How commands that mise's registry says nothing about print their completions.
+# The shell asks for one the first time it completes the command; see
+# config.d/zsh/conf.d/20-completion.zsh.
+#
+# This is a config environment, loaded only by that request
+# (`mise -E completions`), because `[completions]` needs experimental mode, in
+# which mise registers every tool's completion each time a shell starts.
+[settings]
+experimental = true
+
+[completions]
+bun = "bun completions {shell}"
+caldav = "caldav completions {shell}"
+cf = "cf complete {shell}"
+codeowners-cli = "codeowners-cli completions {shell}"
+fastmail = "fastmail completions {shell}"
+folk = "folk completions {shell}"
+koan = "koan completions {shell}"
+mza = "mza completions {shell}"
+nano-web = "nano-web completion {shell}"
+nr = "nr --completion-{shell}"
+photowalker = "photowalker completions {shell}"
+procs = "procs --gen-completion-out {shell}"
+pup = "pup completions {shell}"
+rickyism = "rickyism --completions {shell}"
+sdo = "sdo completions {shell}"
+sift = "sift completions {shell}"
+suv = "suv completions {shell}"
+tfl = "tfl completions {shell}"
+watchwoman = "watchwoman completion {shell}"

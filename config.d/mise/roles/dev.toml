@@ -24,8 +24,9 @@ dexter = "latest" # Elixir LSP
 kakehashi = { version = "latest", postinstall = "for language in awk bash javascript json toml tsx typescript yaml; do kakehashi language install $language || exit 1; done" }
 nano-web = "latest" # Ultrafast webserver
 oha = "latest" # Load testing
+oxfmt = "latest" # Formatter for JS, TS, JSON, CSS, Markdown and YAML, which Helix runs on save
+oxlint = "latest" # JS and TS linter, likewise
 pnpm = "latest"
-pnpm-shell-completion = "latest" # pnpm's built-in completion doesn't read package.json scripts; this does
 ruby = "latest"
 rust = "latest"
 sando = "latest" # sdo: builds, serves and prerenders askama sites
@@ -34,4 +35,5 @@ shellcheck = "latest" # Shell linter, which bash-ls-rs runs
 shfmt = "latest" # Shell formatter, likewise
 taplo = "latest" # TOML formatter
 task = "latest" # Task runner
+tombi = "latest" # TOML language server and formatter, which Helix uses
 watchwoman = "latest" # Watchman replacement

@@ -1,0 +1,20 @@
+#!/usr/bin/env bash
+#MISE description="Stop whatever is listening on a TCP port"
+#MISE quiet=true
+#USAGE flag "-n --dry-run" help="Show the process and leave it running"
+#USAGE flag "-s --signal <signal>" help="Signal to send" default="TERM"
+#USAGE arg "<port>" help="Port number"
+#USAGE complete "port" run="lsof -nP -iTCP -sTCP:LISTEN | awk 'NR > 1 { sub(/.*:/, \"\", $9); print $9 \":\" $1 }' | sort -nu" descriptions=#true
+set -euo pipefail
+
+# Without -sTCP:LISTEN, lsof also lists the clients connected to that port on any
+# host: the browser with the page open, or for 443, every browser.
+pids=$(lsof -nP -t -iTCP:"${usage_port?}" -sTCP:LISTEN) || {
+  echo "nothing is listening on port $usage_port" >&2
+  exit 1
+}
+
+ps -o pid=,command= -p "${pids//$'\n'/,}"
+[ "${usage_dry_run:-false}" = true ] && exit
+# shellcheck disable=SC2086 # one word per process
+kill -s "${usage_signal?}" $pids

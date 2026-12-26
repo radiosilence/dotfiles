@@ -1,22 +1,25 @@
-# Skip global compinit for faster startup
-skip_global_compinit=1
+# Options, history and the helper that the other files use.
 
-# Deduplicate PATH and FPATH
 typeset -U path fpath
 
-# Cache eval output — regenerate with: rm ~/.cache/zsh/eval/<name>.zsh
-# Usage: _cached_eval "name" "command" [dependency_file]
+# Usage: _cached_eval <binary> <command...>
+# Sources what the command prints, from a cache kept until the binary changes.
+# The cache is named after the binary's resolved path, which holds the version
+# of a mise tool, since mise keeps a release's mtime. A local build keeps its
+# path when rebuilt, so the mtime counts too. Files are moved into place because
+# several terminals can start at once.
 _cached_eval() {
-  local name=$1 cmd=$2 dep=$3
-  local cache_dir=~/.cache/zsh/eval
-  local cache_file="$cache_dir/$name.zsh"
-
-  [[ -d $cache_dir ]] || mkdir -p "$cache_dir"
-
-  if [[ ! -f $cache_file ]] || { [[ -n $dep ]] && [[ $dep -nt $cache_file ]]; }; then
-    eval "$cmd" > "$cache_file"
+  local name=${1:t} bin=${commands[$1]:-$1} dir=~/.cache/zsh/init
+  shift
+  local cache=$dir/$name${${bin:A}//\//-}.zsh
+  if [[ ! -s $cache || $bin -nt $cache ]]; then
+    mkdir -p $dir
+    "$@" >| $cache.$$ || { rm -f $cache.$$; return 1 }
+    mv -f $cache.$$ $cache
+    zcompile $cache.$$.zwc $cache && mv -f $cache.$$.zwc $cache.zwc
+    rm -f $dir/$name-*.zsh(|.zwc)~$cache*(N)
   fi
-  source "$cache_file"
+  source $cache
 }
 
 setopt NO_BEEP
@@ -31,105 +34,9 @@ setopt HIST_IGNORE_SPACE
 setopt HIST_REDUCE_BLANKS
 setopt HIST_SAVE_NO_DUPS
 setopt HIST_VERIFY
-setopt INC_APPEND_HISTORY
 setopt INTERACTIVE_COMMENTS
 setopt SHARE_HISTORY
 
-# History configuration
 HISTFILE=~/.zsh_history
 HISTSIZE=50000
 SAVEHIST=50000
-
-# The scripts' shared toolkit, so conf.d files can use dt_warn/dt_need rather
-# than hand-rolling printf. Declarations don't cross into child processes, so
-# scripts autoload it themselves; this is purely for the interactive shell.
-if [[ -d ~/.dotfiles/scripts/lib/functions ]]; then
-  fpath=(~/.dotfiles/scripts/lib/functions $fpath)
-  autoload -Uz dt && dt
-fi
-
-# Add custom completions to fpath before compinit
-if [[ -d ~/.config/zsh/completions ]]; then
-  fpath=(~/.config/zsh/completions $fpath)
-fi
-
-# Add brew completions (includes proper _git that sources git-completion.bash)
-# /opt/homebrew for Apple Silicon, /usr/local for Intel Macs
-for _brew_zsh in /opt/homebrew/share/zsh/site-functions /usr/local/share/zsh/site-functions; do
-  if [[ -d $_brew_zsh ]]; then
-    fpath=($_brew_zsh $fpath)
-    break
-  fi
-done
-unset _brew_zsh
-
-# Load completions
-# compinit -C skips the security audit (~10ms vs ~340ms for full compinit).
-# Rebuild when: dump missing, older than 24h, or completions dir was modified since dump.
-autoload -Uz compinit
-if [[ -n ~/.zcompdump(#qN.mh+24) ]] || \
-   [[ -d ~/.config/zsh/completions && ~/.config/zsh/completions -nt ~/.zcompdump ]]; then
-  compinit
-  # compinit leaves the dump untouched when nothing changed, so without this
-  # the 24h check stays true and every shell pays for the full audit.
-  touch ~/.zcompdump
-else
-  compinit -C
-fi
-
-# Completion styling
-zstyle ':completion:*' menu select
-zstyle ':completion:*' matcher-list 'm:{a-zA-Z}={A-Za-z}' 'r:|=*' 'l:|=* r:|=*'
-zstyle ':completion:*' special-dirs true
-zstyle ':completion:*' squeeze-slashes true
-
-# Group completions by category with descriptions
-zstyle ':completion:*' group-name ''
-zstyle ':completion:*:descriptions' format $'\e[33m── %d ──\e[0m'
-zstyle ':completion:*:messages'     format $'\e[35m── %d ──\e[0m'
-zstyle ':completion:*:warnings'     format $'\e[31m── no matches ──\e[0m'
-
-# Colors for files/dirs (uses LS_COLORS)
-zstyle ':completion:*' list-colors ${(s.:.)LS_COLORS}
-
-# Nicer process completion
-zstyle ':completion:*:*:kill:*:processes' list-colors '=(#b) #([0-9]#)*=0=01;31'
-zstyle ':completion:*:*:kill:*' menu yes select
-zstyle ':completion:*:kill:*' force-list always
-
-# Better SSH/SCP/rsync completion
-zstyle ':completion:*:(ssh|scp|rsync):*' tag-order 'hosts:-host:host hosts:-domain:domain hosts:-ipaddr:ip\ address *'
-zstyle ':completion:*:(ssh|scp|rsync):*:hosts-host' ignored-patterns '*(.|:)*' loopback ip6-loopback localhost ip6-localhost broadcasthost
-zstyle ':completion:*:(ssh|scp|rsync):*:hosts-domain' ignored-patterns '<->.<->.<->.<->' '^[-[:alnum:]]##(.[-[:alnum:]]##)##' '*@*'
-zstyle ':completion:*:(ssh|scp|rsync):*:hosts-ipaddr' ignored-patterns '^(<->.<->.<->.<->|(|-)eli-*)'
-
-# Man page sections
-zstyle ':completion:*:manuals' separate-sections true
-zstyle ':completion:*:manuals.(^1*)' insert-sections true
-
-# Cache completions (faster kubectl, docker, etc)
-zstyle ':completion:*' use-cache on
-zstyle ':completion:*' cache-path ~/.cache/zsh/completions
-
-# Don't complete uninteresting users
-zstyle ':completion:*:*:*:users' ignored-patterns \
-  adm amanda apache avahi beaglidx bin cacti canna clamav daemon \
-  dbus distcache dovecot fax ftp games gdm gkrellmd gopher \
-  hacluster haldaemon halt hsqldb ident junkbust ldap lp mail \
-  mailman mailnull mldonkey mysql nagios named netdump news nfsnobody \
-  nobody nscd ntp nut nx openvpn operator pcap postfix postgres \
-  privoxy pulse pvm quagga radvd rpc rpcuser rpm shutdown squid \
-  sshd sync uucp vcsa xfs '_*'
-
-# Git completion tweaks
-zstyle ':completion:*:git-checkout:*' sort false
-
-# Auto-compile zsh files in background for faster subsequent loads
-{
-  local f
-  for f in ~/.config/zsh/conf.d/*.zsh ~/.cache/zsh/eval/*.zsh(N); do
-    if [[ ! -f "$f.zwc" ]] || [[ "$f" -nt "$f.zwc" ]]; then
-      zcompile "$f" 2>/dev/null
-    fi
-  done
-} &!

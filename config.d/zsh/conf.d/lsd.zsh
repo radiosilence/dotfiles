@@ -1,7 +1,7 @@
-# LSD (better ls) configuration
 command -v lsd >/dev/null || return
 
-alias lsd='lsd -A --color=always --icon=always --hyperlink=auto'
+# Colours and icons are left on auto, so a pipe gets plain names.
+alias lsd='lsd -A --hyperlink=auto'
 alias l='lsd'
 alias ls='lsd'
 alias ll='lsd -l'
