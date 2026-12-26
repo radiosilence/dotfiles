@@ -82,6 +82,15 @@ completions cannot drift from the flags it actually accepts.
 
 ## Architecture Notes
 
+**Login shells** — `profile.sh` puts mise's shims and Homebrew first on `PATH` for shells that
+do not read `.zshrc`, such as the one Herdr Core takes its environment from. `mise bootstrap`
+adds the line that sources it to `~/.zprofile` and `~/.profile`. A running Herdr Core keeps the
+`PATH` it started with. To see what such a program sees:
+
+```sh
+env -i HOME="$HOME" USER="$USER" TERM="$TERM" /bin/zsh -lc 'exec zsh -f'
+```
+
 **Merging** — `git.d/merge.conf` and `git.d/attributes` route merges through mergiraf, which merges syntax trees instead of lines. GitHub does not run custom merge drivers, so merge the base in locally to clear a PR conflict.
 
 **Git credentials** — `git.d/credential.conf` makes gh the only credential helper for

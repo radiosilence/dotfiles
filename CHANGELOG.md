@@ -8,6 +8,8 @@ A history of this dotfiles repo from its inception in May 2018 through February 
 
 ### December
 
+**Login shells find Homebrew and mise without `.zshrc`.** `PATH` was only set up in `.zshrc`, which `zsh -lc` and `bash -lc` do not read, so programs that take their environment from a login shell got macOS's order, with `/usr/bin` ahead of Homebrew and no mise. Herdr Core is one, and the agents it starts inherit it, so they ran Xcode's git. `profile.sh` now sets it for both shells, sourced by a managed line in `~/.zprofile` and `~/.profile`. Interactive shells are unchanged, since `mise activate` removes the shims.
+
 **git signs in to GitHub through gh on every machine.** `git.d/credential.conf` makes `gh auth git-credential` the only helper for github.com over HTTPS, which until now only `setup-linux` arranged. On macOS both Homebrew's git and Xcode's read the token from the keychain, each with its own `git-credential-osxkeychain`, and the keychain asks for the login password when one reads what the other saved. A push from a process that finds `/usr/bin/git` first therefore hung on a dialog.
 
 **kakehashi runs bash-ls-rs.** [bash-ls-rs](https://github.com/radiosilence/bash-ls-rs), called bash-lsp until 0.2.0 and a port of bash-language-server to Rust, checks the scripts embedded in other files, and serves shell scripts in Zed and Helix. It runs shellcheck as soon as a script changes, where bash-language-server waits half a second, and checks every script in a file that was open when Zed started. The `dev` role installs it with shellcheck and shfmt, which until then were on the path only in repositories that pin them. bash-language-server is no longer installed; `mise uninstall --all npm:bash-language-server` removes it from a machine that has it.
