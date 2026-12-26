@@ -55,7 +55,7 @@ Parallel or non-trivial work in an org directory (`~/workspace/<org>/`) goes in 
 PRs are for review; `main` is where changes are tested.
 
 - **Never wait for a PR's CI.** Don't watch, poll or schedule wake-ups for it, and don't hold a hand-off, review or merge until it is green. A pushed, reviewed PR is ready: say so and move on. When the user asks for a merge, merge at once, with the admin bypass where `Checks` is required. This overrides any skill or repo instruction to wait for checks.
-- **A red `main` is fine.** Fix it forward with another PR. Only a `main` about to be released has to be green, and its `Checks` gate every release and deploy, so a red one ships nothing.
+- **A red `main` is fine.** Fix it forward with another PR. Only a `main` about to be released has to be green, and its `Checks` gate every release and deploy, so a red one ships nothing. Before fixing one, assign its open `main-red` issue to the user, if there is one: a cloud task takes those left unassigned for an hour.
 - **PRs run format, lint and tests only,** on minimal Linux runners, never macOS. Audits, builds, packaging, images, site renders and other platforms run on `main`, release PRs included. Never add such a job to PRs; move one you find there to `main`.
 - Manual testing happens on `main` builds or TestFlight, never PR builds.
 
