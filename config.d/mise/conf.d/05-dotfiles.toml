@@ -4,6 +4,10 @@
 
 [dotfiles]
 "~/.zshrc" = {}
+# Line edits, because OrbStack writes to ~/.zprofile and Ubuntu ships a
+# ~/.profile. bash skips ~/.profile when a ~/.bash_profile exists.
+"~/.zprofile/dotfiles" = { line = ". ~/.dotfiles/profile.sh" }
+"~/.profile/dotfiles" = { line = ". ~/.dotfiles/profile.sh" }
 "~/.ssh/config" = { permissions = "0600" }
 "~/.ssh/config/dotfiles" = { line = "Include ~/.dotfiles/ssh.d/*.conf" }
 # What each radiosilence project is, loaded by every session under the workspace.
