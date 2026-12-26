@@ -93,5 +93,5 @@ queries = [
 # The name is the one the zed-kakehashi extension gives its shell server, so that
 # this replaces it. Under another both would run and report everything twice.
 [languageServers.bash-language-server]
-cmd = ["sh", "-c", "SHELLCHECK_PATH=$HOME/.config/kakehashi/shellcheck exec bash-lsp start"]
+cmd = ["sh", "-c", "SHELLCHECK_PATH=$HOME/.config/kakehashi/shellcheck exec bash-ls-rs start"]
 languages = ["bash"]

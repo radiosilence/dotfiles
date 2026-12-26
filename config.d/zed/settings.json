@@ -301,10 +301,10 @@
     },
   },
   "lsp": {
-    // bash-lsp in place of the server Zed runs for shell scripts.
+    // bash-ls-rs in place of the server Zed runs for shell scripts.
     "bash-language-server": {
       "binary": {
-        "path": "~/.local/share/mise/installs/bash-lsp/latest/bash-lsp",
+        "path": "~/.local/share/mise/installs/bash-ls-rs/latest/bash-ls-rs",
         "arguments": ["start"],
       },
     },

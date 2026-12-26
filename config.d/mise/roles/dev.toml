@@ -13,7 +13,7 @@
 [tools]
 askama-analyzer = "latest"
 "npm:bash-language-server" = "latest" # Bash LSP, for Helix
-bash-lsp = "latest" # Bash LSP, which kakehashi runs on embedded scripts
+bash-ls-rs = "latest" # Bash language server, which kakehashi runs on embedded scripts
 buf = "latest"
 bun = "latest" # JS runtime
 codeowners-lsp = "latest" # Codeowners LSP
