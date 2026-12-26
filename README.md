@@ -84,6 +84,9 @@ completions cannot drift from the flags it actually accepts.
 
 **Merging** — `git.d/merge.conf` and `git.d/attributes` route merges through mergiraf, which merges syntax trees instead of lines. GitHub does not run custom merge drivers, so merge the base in locally to clear a PR conflict.
 
+**Git credentials** — `git.d/credential.conf` makes gh the only credential helper for
+github.com, so pushes over HTTPS never read the macOS keychain, whichever git runs them.
+
 **Git signing** — `git.d/sign.conf` sets the format, signer program and `commit.gpgsign`;
 the identity half (`user.email`, `user.signingkey`, `allowed_signers`) is per-machine
 and lives in `~/.gitconfig`, written by the bootstrap task from the 1Password agent
