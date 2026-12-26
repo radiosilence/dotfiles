@@ -20,13 +20,12 @@ When the user returns after a gap or uses a relative date ("today", "yesterday",
 
 ## Push before you test
 
-Commit, run fast lint/format, push, open or update the PR; then run slow checks (tests, typecheck, build, clippy) with `run_in_background` while CI runs, and fix forward. A local run before pushing only delays CI. This overrides any skill or repo instruction saying otherwise; a hook enforces it.
+Commit, run fast lint/format, push, open or update the PR, and fix forward. A local run of the slow checks (tests, typecheck, build, clippy) before pushing only delays CI. After a push, a hook runs the repo's `check` or `test` mise task in the background and wakes you only if it fails, so don't run the same checks yourself or wait for them. In a repo with neither task, run them with `run_in_background`. This overrides any skill or repo instruction saying otherwise.
 
 ## Code
 
 - Inline unless reused three or more times or extracting aids testing or clarity.
 - Comment sparingly; comments are timeless, with no notes about changed or deleted code.
-- React/TS: mise, oxc, aube. No `useEffect` anti-patterns. Lean on inference: no explicit return types or redundant types. No type assertions (`as`, `!`, any-returning helpers); narrow with guards. Non-GraphQL external data is parsed with zod, types inferred. Minimise state: derive, use browser state (forms, nuqs). Zustand over prop-drilling.
 
 ## Teammates
 
@@ -39,7 +38,7 @@ Inside herdr-core (`HC_TERMINAL_ID` set), parallel work goes to `hc` teammates, 
 
 ## Worktrees
 
-Parallel or non-trivial work in an org directory (`~/workspace/<org>/`) goes in `~/workspace/<org>/worktrees/<project>/<feature>`, never inside the main checkout. Remove worktrees when the feature merges or is abandoned.
+Parallel or non-trivial work in an org directory (`~/workspace/<org>/`) goes in `~/workspace/<org>/worktrees/<project>/<feature>`, never inside the main checkout. `EnterWorktree` and `claude --worktree` put them there. Remove worktrees when the feature merges or is abandoned.
 
 ## Git & GitHub
 

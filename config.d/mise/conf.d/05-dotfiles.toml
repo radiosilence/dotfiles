@@ -63,6 +63,8 @@ exclude = [".gitignore"]
 
 [dotfile_groups.claude-personal.entries]
 "~/.claude-personal/skills" = { mode = "symlink" }
+# Claude Code does not load a rule with `paths` through a symlink.
+"~/.claude-personal/rules" = { mode = "copy" }
 
 # Grove (worktrees, PRs, issues and folders as Herdr spaces) is its own repo,
 # and herdr-app has no installer, so its mods are copied in after each pull. The
