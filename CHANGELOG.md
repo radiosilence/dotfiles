@@ -6,6 +6,11 @@ What changed and why, newest first, in a sentence or two each. The pull requests
 
 ### December
 
+- **A push starts the repository's checks.** A Claude Code hook runs the `check` or `test` task in the background and wakes the session only when it fails. Sessions had to remember to start them.
+- **Claude Code's worktrees go beside the repository**, where grove puts its own, instead of in `.claude/worktrees` inside the checkout. Clean ones left by subagents are removed after a day.
+- **hk refuses AI attribution and a title-case company name in commit messages**, in every repository with an `hk.pkl`. As instructions to Claude they were often missed, and did not reach other tools.
+- **Claude Code has a status line** with the model, effort, context size, plan limits and how long the prompt cache has left.
+- **React and TypeScript rules load only when a session opens such a file.** They were in the instructions of every session.
 - **Completions come from mise.** The first Tab on a command asks mise for its tool's own completion, which it caches per version. `upd` used to generate a file for each tool, and `kubectl`, `kubectx` and `procs` completed nothing because theirs were wrong.
 - **The zsh-completions pack works**, so `node`, `cmake`, `openssl`, `diskutil` and others complete. sheldon added it after `compinit` had run, too late to be found.
 - **Scripts are mise tasks.** `kill-port`, `prune`, `clean-dls` and `xcode:reset` (was `unfuck-xcode`) are global tasks, which gives them `--help` and completion. [zarg](https://github.com/radiosilence/zarg), which did that for them as scripts, has a repository of its own. The other scripts, and about 140 aliases and functions, are gone: they were hardly used, or not at all.

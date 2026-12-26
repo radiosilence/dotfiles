@@ -1,0 +1,16 @@
+/// Rules for every commit made on this machine, whoever or whatever makes it.
+/// hk adds these steps to those of any repository that has an hk.pkl.
+amends "hk:/Config.pkl"
+
+hooks {
+  ["commit-msg"] {
+    steps {
+      ["no-ai-attribution"] {
+        check = #"! grep -inE 'co-authored-by:.*(claude|anthropic|codex|openai|copilot|cursor)|generated (with|by) .*(claude|codex|copilot)|claude\.ai/code|claude-session:' {{commit_msg_file}} || { echo 'Remove the AI attribution from the commit message.'; exit 1; }"#
+      }
+      ["company-name"] {
+        check = "! grep -n 'Radiosilence Heavy Industries' {{commit_msg_file}} || { echo 'The company name is all capitals or all lower case.'; exit 1; }"
+      }
+    }
+  }
+}
