@@ -8,7 +8,7 @@ A history of this dotfiles repo from its inception in May 2018 through February 
 
 ### December
 
-**kakehashi runs bash-ls-rs.** [bash-ls-rs](https://github.com/radiosilence/bash-ls-rs), called bash-lsp until 0.2.0 and a port of bash-language-server to Rust, checks the scripts embedded in other files, and serves shell scripts in Zed. It runs shellcheck as soon as a script changes, where bash-language-server waits half a second, and checks every script in a file that was open when Zed started. The `dev` role installs it with shellcheck and shfmt, which until then were on the path only in repositories that pin them. Helix still uses bash-language-server.
+**kakehashi runs bash-ls-rs.** [bash-ls-rs](https://github.com/radiosilence/bash-ls-rs), called bash-lsp until 0.2.0 and a port of bash-language-server to Rust, checks the scripts embedded in other files, and serves shell scripts in Zed and Helix. It runs shellcheck as soon as a script changes, where bash-language-server waits half a second, and checks every script in a file that was open when Zed started. The `dev` role installs it with shellcheck and shfmt, which until then were on the path only in repositories that pin them. bash-language-server is no longer installed; `mise uninstall --all npm:bash-language-server` removes it from a machine that has it.
 
 **Fujifilm's Mac apps.** The `photo` role installs Tether App, which receives photos over USB or Wi-Fi as they are taken, and X RAW Studio, which converts raws with the camera's own processor over USB. PC AutoSave, which copies a card over Wi-Fi from older cameras, has no cask.
 

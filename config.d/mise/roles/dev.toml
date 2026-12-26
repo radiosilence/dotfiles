@@ -12,8 +12,7 @@
 
 [tools]
 askama-analyzer = "latest"
-"npm:bash-language-server" = "latest" # Bash LSP, for Helix
-bash-ls-rs = "latest" # Bash language server, which kakehashi runs on embedded scripts
+bash-ls-rs = "latest" # Bash language server, for Helix, Zed and kakehashi
 buf = "latest"
 bun = "latest" # JS runtime
 codeowners-lsp = "latest" # Codeowners LSP
@@ -31,7 +30,7 @@ ruby = "latest"
 rust = "latest"
 sando = "latest" # sdo: builds, serves and prerenders askama sites
 sccache = "latest" # Shared rustc cache, wired in config.d/cargo
-shellcheck = "latest" # Shell linter, which the bash LSPs run
+shellcheck = "latest" # Shell linter, which bash-ls-rs runs
 shfmt = "latest" # Shell formatter, likewise
 taplo = "latest" # TOML formatter
 task = "latest" # Task runner

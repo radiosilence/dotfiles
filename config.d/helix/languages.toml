@@ -3,6 +3,10 @@
 [language-server.rust-analyzer]
 config = { checkOnSave = { command = "clippy" } }
 
+[language-server.bash-ls-rs]
+command = "bash-ls-rs"
+args = ["start"]
+
 [language-server.ruff]
 command = "ruff"
 args = ["server"]
@@ -76,6 +80,7 @@ formatter = { command = "prettier", args = ["--parser", "scss"] }
 [[language]]
 name = "bash"
 auto-format = true
+language-servers = ["bash-ls-rs"]
 formatter = { command = "shfmt" }
 
 [[language]]
