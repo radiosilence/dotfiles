@@ -6,7 +6,6 @@
 
 "brew:postgresql@19" = { os = "macos" }
 "brew:libpq" = { os = "macos" }
-"brew:pkl-lsp" = { os = "macos" }
 
 "brew:vscode-langservers-extracted" = { os = "macos" }
 "brew:ios-deploy" = { os = "macos" }
@@ -27,6 +26,7 @@ nano-web = "latest" # Ultrafast webserver
 oha = "latest" # Load testing
 oxfmt = "latest" # Formatter for JS, TS, JSON, CSS, Markdown and YAML, which Helix runs on save
 oxlint = "latest" # JS and TS linter, likewise
+pkls = "latest" # Pkl language server, for Helix and Zed
 pnpm = "latest"
 ruby = "latest"
 rust = "latest"

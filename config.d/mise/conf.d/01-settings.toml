@@ -28,6 +28,7 @@ minimum_release_age_excludes = [
   "watchwoman",
   "fastmail",
   "photowalker",
+  "pkls",
   "codeowners-lsp",
   "rust",
   "caldav",

@@ -6,6 +6,7 @@ What changed and why, newest first, in a sentence or two each. The pull requests
 
 ### December
 
+- **[pkls](https://github.com/radiosilence/pkls) is the Pkl language server** in Zed and Helix. The one the Zed extension downloads needs a system-wide Java, so it never started.
 - **A push starts the repository's checks.** A Claude Code hook runs the `check` or `test` task in the background and wakes the session only when it fails. Sessions had to remember to start them.
 - **Claude Code's worktrees go beside the repository**, where grove puts its own, instead of in `.claude/worktrees` inside the checkout. Clean ones left by subagents are removed after a day.
 - **hk refuses AI attribution and a title-case company name in commit messages**, in every repository with an `hk.pkl`. As instructions to Claude they were often missed, and did not reach other tools.

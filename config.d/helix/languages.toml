@@ -7,6 +7,9 @@ config = { checkOnSave = { command = "clippy" } }
 command = "bash-ls-rs"
 args = ["start"]
 
+[language-server.pkls]
+command = "pkls"
+
 [language-server.ruff]
 command = "ruff"
 args = ["server"]
@@ -88,6 +91,10 @@ name = "bash"
 auto-format = true
 language-servers = ["bash-ls-rs"]
 formatter = { command = "shfmt", args = ["--filename", "%{buffer_name}"] }
+
+[[language]]
+name = "pkl"
+language-servers = ["pkls"]
 
 [[language]]
 name = "javascript"
