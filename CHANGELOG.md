@@ -13,7 +13,7 @@ What changed and why, newest first, in a sentence or two each. The pull requests
 - **`clean-dls` only deletes clutter.** It went on to delete every folder under 3 MB, without saying so.
 - **sheldon is gone.** The plugins are clones that `mise bootstrap` updates.
 - **`na` completes as the project's package manager**, aube included. It asks ni, which reads the lockfile or `packageManager`.
-- **Commits work on Linux.** `sign.conf` signs with 1Password's app, which Linux does not have, so `mise bootstrap` turns signing off there.
+- **Commits work on Linux.** `sign.conf` signs with 1Password's app, which Linux does not have, so `mise bootstrap` turns signing off there, unless the machine names another program.
 - **Helix uses oxfmt, oxlint and tombi**, as Zed does.
 - **CI runs `hk check`**, the same checks as the commit hook, and starts zsh with this configuration.
 - **Most of the documentation is gone.** It repeated comments and `--help`, or described migrations that are over.

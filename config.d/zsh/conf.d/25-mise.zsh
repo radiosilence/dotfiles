@@ -10,11 +10,11 @@ alias mi='mise i'
 alias mr='mise run '
 
 # The global tasks worth a name of their own; `mise tasks --global` lists the
-# rest. Without --skip-tools, mise first installs whatever the project in the
-# current directory is missing.
-alias clean-dls='mise run --skip-tools clean-dls'
-alias kill-port='mise run --skip-tools kill-port'
-alias prune='mise run --skip-tools prune'
+# rest. Without --global, a project's own task of the same name would run instead,
+# and without --skip-tools, mise first installs whatever the project is missing.
+alias clean-dls='mise run --global --skip-tools clean-dls'
+alias kill-port='mise run --global --skip-tools kill-port'
+alias prune='mise run --global --skip-tools prune'
 
 # Tasks a project includes from git (radiosilence's repositories take
 # repo-tools' tasks/ from main) are fetched once and kept until the cache is

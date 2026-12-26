@@ -173,10 +173,13 @@ if [ "$(uname)" = Darwin ]; then
   git_signing || fail "git signing"
   use_ssh || fail "dotfiles remote"
   op_ssh_agent || fail "1password ssh agent"
-elif ! git config --global commit.gpgsign >/dev/null; then
-  # git.d/sign.conf signs commits with 1Password's app, which only a Mac has;
-  # without this, every commit fails.
-  git config --global commit.gpgsign false
+elif [ "$(git config --global --includes commit.gpgsign)" = true ] &&
+  ! command -v "$(git config --global --includes gpg.ssh.program)" >/dev/null; then
+  # git.d/sign.conf signs with 1Password's app, which only a Mac has, so every
+  # commit would fail. This is appended because `git config` would write to a
+  # [commit] section above the include, which would then override it.
+  printf '\n[commit]\n\tgpgsign = false\n' >>~/.gitconfig
+  ok "commits are not signed on this machine"
 fi
 
 # Left from when a task generated the completions and sheldon loaded the plugins.

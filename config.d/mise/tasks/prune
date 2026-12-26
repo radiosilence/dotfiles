@@ -20,11 +20,12 @@ fi
 
 # Reads `du` from the end, where a directory comes before its subdirectories, so
 # those inside one already listed are skipped. The last line is the path itself.
-# Hidden directories, and anything in them, are left alone.
+# Hidden directories, and anything in them, are left alone. -l counts a file with
+# hard links in every directory that has one, not only in the first.
 small=$(
   for path in "${paths[@]}"; do
     path=${path%/}
-    { du -k "$path" || true; } | root=$path awk -F '\t' -v min="${usage_min_size?}" '
+    { du -kl "$path" || true; } | root=$path awk -F '\t' -v min="${usage_min_size?}" '
       { size[NR] = $1; dir[NR] = substr($0, length($1) + 2) }
       END {
         for (i = NR - 1; i > 0; i--) {

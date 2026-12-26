@@ -24,9 +24,10 @@ autoload -Uz compinit
 # Commands mise has to be told about are in config.d/mise/config.completions.toml.
 _mise_tool() {
   local cmd=${words[1]:t} script
-  local -a tool=(--tool $cmd)
-  [[ $cmd == mise ]] && tool=()
-  if script=$(command mise -E completions completion zsh $tool 2>/dev/null); then
+  local -a ask=(-E completions completion zsh)
+  [[ $cmd == mise ]] || ask+=(--tool $cmd)
+  # Asked from ~ too, because everything fails in a project mise does not trust
+  if script=$(command mise $ask 2>/dev/null || command mise -C ~ $ask 2>/dev/null); then
     eval "$script"
     if (( $+_comps[$cmd] )); then
       _normal

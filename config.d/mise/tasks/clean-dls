@@ -32,7 +32,7 @@ printf '%s\n' "${clutter[@]}"
 read -r -p "Delete these ${#clutter[@]} files? [y/N] " answer
 [[ $answer == [yY]* ]] || exit 0
 
-rm -f -- "${clutter[@]}"
+printf '%s\0' "${clutter[@]}" | xargs -0 rm -f --
 # Then the folders that emptied, except the ones named; rmdir refuses the rest.
 for file in "${clutter[@]}"; do
   for path in "${paths[@]}"; do [ "${file%/*}" = "$path" ] && continue 2; done
