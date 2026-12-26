@@ -8,7 +8,7 @@ What changed and why, newest first, in a sentence or two each. The pull requests
 
 - **Completions come from mise.** The first Tab on a command asks mise for its tool's own completion, which it caches per version. `upd` used to generate a file for each tool, and `kubectl`, `kubectx` and `procs` completed nothing because theirs were wrong.
 - **The zsh-completions pack works**, so `node`, `cmake`, `openssl`, `diskutil` and others complete. sheldon added it after `compinit` had run, too late to be found.
-- **Scripts are mise tasks.** `kill-port`, `prune`, `clean-dls` and `xcode:reset` (was `unfuck-xcode`) are global tasks, which gives them `--help` and completion, so zarg is gone. The other scripts, and about 120 aliases and functions, were not in use.
+- **Scripts are mise tasks.** `kill-port`, `prune`, `clean-dls` and `xcode:reset` (was `unfuck-xcode`) are global tasks, which gives them `--help` and completion. [zarg](https://github.com/radiosilence/zarg), which did that for them as scripts, has a repository of its own. The other scripts, and about 130 aliases and functions, are gone: they were hardly used, or not at all.
 - **`kill-port` only stops what is listening.** It also killed the clients of that port, such as the browser with the page open.
 - **`clean-dls` only deletes clutter.** It went on to delete every folder under 3 MB, without saying so.
 - **sheldon is gone.** The plugins are clones that `mise bootstrap` updates.
