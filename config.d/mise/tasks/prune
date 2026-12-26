@@ -1,0 +1,51 @@
+#!/usr/bin/env bash
+#MISE description="Delete directories smaller than a threshold"
+#MISE quiet=true
+#MISE dir="{{cwd}}"
+#USAGE flag "-y --yes" help="Delete without asking"
+#USAGE flag "-n --dry-run" help="List the directories and stop"
+#USAGE flag "-s --min-size <kb>" help="Directories smaller than this, in KB" default="3072" env="MIN_SIZE"
+#USAGE arg "[path]" var=#true help="Directories to search" default="."
+set -euo pipefail
+
+paths=()
+eval "paths=(${usage_path?})"
+
+# `du` separates its lines with newlines, so a name with one in it could pass for
+# another directory.
+if [ -n "$(find "${paths[@]}" -name $'*\n*' | head -c 1)" ]; then
+  echo "a file or directory name contains a newline; nothing deleted" >&2
+  exit 1
+fi
+
+# Reads `du` from the end, where a directory comes before its subdirectories, so
+# those inside one already listed are skipped. The last line is the path itself.
+# Hidden directories, and anything in them, are left alone.
+small=$(
+  for path in "${paths[@]}"; do
+    path=${path%/}
+    { du -k "$path" || true; } | root=$path awk -F '\t' -v min="${usage_min_size?}" '
+      { size[NR] = $1; dir[NR] = substr($0, length($1) + 2) }
+      END {
+        for (i = NR - 1; i > 0; i--) {
+          if (size[i] >= min + 0 || index(substr(dir[i], length(ENVIRON["root"]) + 1), "/.")) continue
+          if (last != "" && index(dir[i], last "/") == 1) continue
+          last = dir[i]
+          print size[i] "\t" last
+        }
+      }'
+  done | sort -n
+)
+[ -n "$small" ] || {
+  echo "no directories under $usage_min_size KB"
+  exit
+}
+
+awk -F '\t' '{ printf "%9.2f MB  %s\n", $1 / 1024, $2; total += $1 }
+  END { printf "%9.2f MB  in %d directories\n", total / 1024, NR }' <<<"$small"
+[ "${usage_dry_run:-false}" = true ] && exit
+if [ "${usage_yes:-false}" != true ]; then
+  read -r -p "Delete them? [y/N] " answer
+  [[ $answer == [yY]* ]] || exit 0
+fi
+cut -f 2- <<<"$small" | tr '\n' '\0' | xargs -0 rm -rf --

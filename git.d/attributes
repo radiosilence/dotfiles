@@ -104,3 +104,18 @@ PKGBUILD merge=mergiraf
 *.m merge=mergiraf
 *.qml merge=mergiraf
 
+# git's own diff drivers, which put the enclosing function in each hunk header.
+*.bash diff=bash
+*.sh diff=bash
+*.css diff=css
+*.ex diff=elixir
+*.exs diff=elixir
+*.go diff=golang
+*.html diff=html
+*.java diff=java
+*.kt diff=kotlin
+*.md diff=markdown
+*.php diff=php
+*.py diff=python
+*.rb diff=ruby
+*.rs diff=rust

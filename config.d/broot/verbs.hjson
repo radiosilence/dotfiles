@@ -51,7 +51,7 @@ verbs: [
         shortcut: pr
         apply_to: directory
         leave_broot: false
-        external: "prune {directory}"
+        external: "mise run --skip-tools prune {directory}"
     }
     # Example 1: launching `tail -n` on the selected file (leaving broot)
     # {

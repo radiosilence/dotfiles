@@ -1,4 +1,3 @@
-
 # Runs from ~ so a project's [bootstrap] sections and `bootstrap` task stay out
 # of it. On Linux apt is left alone, so upd never needs root there; run
 # `mise bootstrap` after adding an apt package, and `mise run dotfiles:os-upgrade`

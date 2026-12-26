@@ -16,6 +16,8 @@
 # Stale links on machines set up before these files were removed.
 "~/Brewfile" = { mode = "absent" }
 "~/.config/herdr/config.toml" = { mode = "absent" }
+"~/.config/sheldon" = { mode = "absent" }
+"~/.config/suvadu" = { mode = "absent" }
 "~/.claude-personal/hooks/herdr-agent-state.sh" = { mode = "absent" }
 "~/.claude-work/hooks/herdr-agent-state.sh" = { mode = "absent" }
 
@@ -42,10 +44,8 @@ exclude = [".gitignore"]
 "~/.config/lima" = { mode = "symlink" }
 "~/.config/mise" = { mode = "symlink" }
 "~/.config/ni" = { mode = "symlink" }
-"~/.config/sheldon" = { mode = "symlink" }
 "~/.config/sift" = { mode = "symlink" }
 "~/.config/starship" = { mode = "symlink" }
-"~/.config/suvadu" = { mode = "symlink" }
 "~/.config/zed" = { mode = "symlink" }
 "~/.config/zsh" = { mode = "symlink" }
 # A symlinked CARGO_HOME breaks crates that resolve paths against it (askama
@@ -65,9 +65,13 @@ exclude = [".gitignore"]
 "~/.claude-personal/skills" = { mode = "symlink" }
 
 # Grove (worktrees, PRs, issues and folders as Herdr spaces) is its own repo,
-# and herdr-app has no installer, so its mods are copied in after each pull.
+# and herdr-app has no installer, so its mods are copied in after each pull. The
+# zsh plugins are loaded from config.d/zsh.
 [bootstrap.repos]
 "~/.local/share/grove" = { url = "https://github.com/radiosilence/grove.git", ref = "main" }
+"~/.local/share/zsh/claude-code-zsh-completion" = { url = "https://github.com/1160054/claude-code-zsh-completion.git", ref = "main" }
+"~/.local/share/zsh/zsh-autosuggestions" = { url = "https://github.com/zsh-users/zsh-autosuggestions.git", ref = "master" }
+"~/.local/share/zsh/zsh-completions" = { url = "https://github.com/zsh-users/zsh-completions.git", ref = "master" }
 
 # Created here rather than by the ssh config edit, which would leave it 0755.
 [bootstrap.directories."~/.ssh"]

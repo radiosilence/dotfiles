@@ -1,0 +1,12 @@
+#!/usr/bin/env bash
+#MISE description="Remove the Xcode command line tools so macOS installs them again"
+#MISE confirm="Delete /Library/Developer/CommandLineTools?"
+set -euo pipefail
+
+[ "$(uname)" = Darwin ] || {
+  echo "xcode:reset is for macOS" >&2
+  exit 1
+}
+sudo rm -rf /Library/Developer/CommandLineTools
+sudo xcode-select --reset
+xcode-select --install

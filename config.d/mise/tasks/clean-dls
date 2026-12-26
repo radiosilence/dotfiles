@@ -1,0 +1,40 @@
+#!/usr/bin/env bash
+#MISE description="Delete release clutter (nfo, sfv, images, samples) from downloads"
+#MISE quiet=true
+#MISE dir="{{cwd}}"
+#USAGE flag "-n --dry-run" help="List the files and stop"
+#USAGE arg "[path]" var=#true help="Directories to clean" default="."
+set -euo pipefail
+shopt -s nocasematch
+
+paths=()
+eval "paths=(${usage_path?})"
+paths=("${paths[@]%/}")
+
+# "sample" counts only as a word of its own, so downsample.aiff stays.
+clutter=()
+while IFS= read -r -d '' file; do
+  name=${file##*/}
+  case "$name" in
+  .DS_Store | ._* | *.nfo | *.sfv | *.png | *.jpg | *.jpeg) ;;
+  readme.txt | info.txt | nfo.txt | file_id.diz) ;;
+  *) [[ ${name%.*} =~ ^sample([-_\ ]|$)|[-_]sample([-_]|$) ]] || continue ;;
+  esac
+  clutter+=("$file")
+done < <(find "${paths[@]}" -type f -print0)
+
+[ "${#clutter[@]}" -gt 0 ] || {
+  echo "nothing to clean"
+  exit
+}
+printf '%s\n' "${clutter[@]}"
+[ "${usage_dry_run:-false}" = true ] && exit
+read -r -p "Delete these ${#clutter[@]} files? [y/N] " answer
+[[ $answer == [yY]* ]] || exit 0
+
+rm -f -- "${clutter[@]}"
+# Then the folders that emptied, except the ones named; rmdir refuses the rest.
+for file in "${clutter[@]}"; do
+  for path in "${paths[@]}"; do [ "${file%/*}" = "$path" ] && continue 2; done
+  rmdir "${file%/*}" 2>/dev/null || true
+done

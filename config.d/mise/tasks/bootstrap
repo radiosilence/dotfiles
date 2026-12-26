@@ -1,7 +1,6 @@
 #!/usr/bin/env bash
 #MISE description="Machine setup that the [bootstrap] sections cannot declare"
 #MISE hide=true
-#MISE depends=["dotfiles:completions"]
 # `mise bootstrap` runs this last, after packages, dotfiles and tools, and on
 # every run, so each step checks whether it is already done. A failed step is
 # reported and the rest still run.
@@ -174,12 +173,15 @@ if [ "$(uname)" = Darwin ]; then
   git_signing || fail "git signing"
   use_ssh || fail "dotfiles remote"
   op_ssh_agent || fail "1password ssh agent"
+elif ! git config --global commit.gpgsign >/dev/null; then
+  # git.d/sign.conf signs commits with 1Password's app, which only a Mac has;
+  # without this, every commit fails.
+  git config --global commit.gpgsign false
 fi
 
-rm -f ~/.cache/zsh/eval/*.zsh ~/.cache/zsh/eval/*.zwc ~/.config/zsh/conf.d/*.zwc ~/.zcompdump
-if command -v sheldon >/dev/null && ! sheldon source >/dev/null 2>&1; then
-  warn "sheldon source failed"
-fi
+# Left from when a task generated the completions and sheldon loaded the plugins.
+rm -rf ~/.config/zsh/completions ~/.cache/zsh/eval ~/.local/share/sheldon
+rm -f ~/.config/zsh/conf.d/*.zwc
 
 [ "$status" = 0 ] && ok "bootstrapped (restart the shell for changes)"
 exit "$status"
