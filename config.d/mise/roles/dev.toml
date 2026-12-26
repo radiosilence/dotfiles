@@ -6,6 +6,7 @@
 
 "brew:postgresql@19" = { os = "macos" }
 "brew:libpq" = { os = "macos" }
+"brew:pkl-lsp" = { os = "macos" }
 
 "brew:vscode-langservers-extracted" = { os = "macos" }
 "brew:ios-deploy" = { os = "macos" }
