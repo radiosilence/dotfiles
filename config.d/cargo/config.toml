@@ -1,3 +1,11 @@
+# Several agent sessions build this machine at once, and cargo defaults to one
+# job per core each. mbx's scheduler bounds the compilers of every build that
+# runs through it, but not those of a build that bypasses mise (an IDE's build
+# phase, a call to ~/.cargo/bin/cargo), so each build keeps a cap of its own.
+# Setting CARGO_BUILD_JOBS in the cargo wrapper to lift it stops mbx caching.
+[build]
+jobs = 4
+
 # Dependency debuginfo is most of a dev target dir and rarely stepped into.
 [profile.dev.package."*"]
 debug = false
