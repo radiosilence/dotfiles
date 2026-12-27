@@ -22,6 +22,7 @@ dexter = "latest" # Elixir LSP
 # Highlights and checks code embedded in other files. It does not install the
 # parsers its config names as a `base`, so they are installed with it.
 kakehashi = { version = "latest", postinstall = "for language in awk bash javascript json toml tsx typescript yaml; do kakehashi language install $language || exit 1; done" }
+mr-boxington = "latest" # mbx: shared Cargo build cache, run by the cargo wrapper below
 nano-web = "latest" # Ultrafast webserver
 oha = "latest" # Load testing
 oxfmt = "latest" # Formatter for JS, TS, JSON, CSS, Markdown and YAML, which Helix runs on save
@@ -31,10 +32,21 @@ pnpm = "latest"
 ruby = "latest"
 rust = "latest"
 sando = "latest" # sdo: builds, serves and prerenders askama sites
-sccache = "latest" # Shared rustc cache, wired in config.d/cargo
 shellcheck = "latest" # Shell linter, which bash-ls-rs runs
 shfmt = "latest" # Shell formatter, likewise
 taplo = "latest" # TOML formatter
 task = "latest" # Task runner
 tombi = "latest" # TOML language server and formatter, which Helix uses
 watchwoman = "latest" # Watchman replacement
+
+# Plain `cargo` runs through mr boxington (mbx), which caches every compilation
+# across worktrees and projects, keeps target directories under its cache and
+# collects the ones no checkout uses, and schedules compilers across all the
+# builds on the machine so parallel sessions share the CPU. The tool option
+# `rust = { mr_boxington = true }` would do the same, but a project's own `rust`
+# entry replaces it, and nearly every project has one; a wrapper applies
+# whatever the project pins. It covers activated shells, tasks, `mise exec` and
+# mise's shims, not a direct call to rustup's ~/.cargo/bin/cargo.
+[wrappers.cargo]
+command = "mbx"
+env = { MBX_CARGO_SHIM_MODE = "1" }

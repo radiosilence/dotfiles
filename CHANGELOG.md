@@ -6,6 +6,7 @@ What changed and why, newest first, in a sentence or two each. The pull requests
 
 ### December
 
+- **mr boxington replaces sccache.** It also caches build scripts, C compiles and links, keeps target directories in its cache so those of removed worktrees are collected, and shares the CPU between concurrent builds, which replaces Cargo's four-job cap. A mise wrapper runs plain `cargo` through it; a direct call to rustup's `~/.cargo/bin/cargo` is not cached.
 - **[pkls](https://github.com/radiosilence/pkls) is the Pkl language server** in Zed and Helix. The one the Zed extension downloads needs a system-wide Java, so it never started.
 - **A push starts the repository's checks.** A Claude Code hook runs the `check` or `test` task in the background and wakes the session only when it fails. Sessions had to remember to start them.
 - **Claude Code's worktrees go beside the repository**, where grove puts its own, instead of in `.claude/worktrees` inside the checkout. Clean ones left by subagents are removed after a day.
