@@ -1,7 +1,7 @@
 [settings]
 fetch_remote_versions_cache = "30m"
 # ~/.cargo/git/checkouts: a git dependency's checkout carries its repo's
-# mise.toml, which sccache's mise shim otherwise refuses mid-build.
+# mise.toml, which mise otherwise refuses when a build tool resolves through it.
 trusted_config_paths = ["~/workspace", "~/.dotfiles", "~/.config/mise", "~/.cargo/git/checkouts"]
 env_file = ".env"
 jobs = 14
