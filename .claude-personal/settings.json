@@ -47,20 +47,6 @@
         ]
       }
     ],
-    "PostToolUse": [
-      {
-        "matcher": "Bash",
-        "hooks": [
-          {
-            "type": "command",
-            "command": "bash \"${CLAUDE_CONFIG_DIR:-$HOME/.claude-personal}/hooks/check-after-push.sh\"",
-            "if": "Bash(git *)",
-            "timeout": 3600,
-            "asyncRewake": true
-          }
-        ]
-      }
-    ],
     "WorktreeCreate": [
       {
         "hooks": [
@@ -79,20 +65,6 @@
             "type": "command",
             "command": "bash \"${CLAUDE_CONFIG_DIR:-$HOME/.claude-personal}/hooks/worktree-remove.sh\"",
             "timeout": 60
-          }
-        ]
-      }
-    ],
-    "PostToolUseFailure": [
-      {
-        "matcher": "Bash",
-        "hooks": [
-          {
-            "type": "command",
-            "command": "bash \"${CLAUDE_CONFIG_DIR:-$HOME/.claude-personal}/hooks/check-after-push.sh\"",
-            "if": "Bash(git *)",
-            "timeout": 3600,
-            "asyncRewake": true
           }
         ]
       }

@@ -8,7 +8,6 @@
 !hooks/push-before-test.sh
 !hooks/op-service-account.sh
 !hooks/reminders.sh
-!hooks/check-after-push.sh
 !hooks/worktree-create.sh
 !hooks/worktree-remove.sh
 !statusline.sh

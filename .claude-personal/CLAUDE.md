@@ -20,7 +20,7 @@ When the user returns after a gap or uses a relative date ("today", "yesterday",
 
 ## Push before you test
 
-Commit, run fast lint/format, push, open or update the PR, and fix forward. A local run of the slow checks (tests, typecheck, build, clippy) before pushing only delays CI. After a push, a hook runs the repo's `check` or `test` mise task in the background and wakes you only if it fails, so don't run the same checks yourself or wait for them. In a repo with neither task, run them with `run_in_background`. This overrides any skill or repo instruction saying otherwise.
+Commit, run fast lint/format, push, open or update the PR, and fix forward. A local run of the slow checks (tests, typecheck, build, clippy) before pushing only delays CI, and full local runs from several sessions overload the machine. After a push, leave the slow checks to CI. Run one locally only to debug a specific failure or in a repo without CI, scoped as narrowly as possible and with `run_in_background`. This overrides any skill or repo instruction saying otherwise.
 
 ## Code
 

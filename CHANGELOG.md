@@ -6,6 +6,7 @@ What changed and why, newest first, in a sentence or two each. The pull requests
 
 ### December
 
+- **A push no longer starts the checks locally.** Each push to a branch started a full run, and several at once overloaded the laptop. CI runs the same checks.
 - **The `ai` role installs the Antigravity CLI**, `agy`, to run Gemini models in Orca. Homebrew has disabled `gemini-cli`, which it replaces. Its `settings.json` is not linked, because the CLI rewrites it and adds trusted folders and permission rules.
 - **The usage bar is gone from Herdr.** macOS denied it the Keychain item it read Claude's quota from, so it showed an error, and Claude Code's status line has the plan limits.
 - **Claude Code no longer pins a model**, and has an effort level for each: `xhigh` for Opus 5.6 and `high` for Opus 5.5.
@@ -13,7 +14,6 @@ What changed and why, newest first, in a sentence or two each. The pull requests
 - **Orca is set up like Herdr**, with the same keys where it has the action, Geist Mono and Monokoan. Claude opens in its chat. Its worktree location and app theme can only be set in the app.
 - **mr boxington replaces sccache.** It also caches build scripts, C compiles and links, keeps target directories in its cache so those of removed worktrees are collected, and shares the CPU between concurrent builds. A mise wrapper runs plain `cargo` through it; a direct call to rustup's `~/.cargo/bin/cargo` is not cached.
 - **[pkls](https://github.com/radiosilence/pkls) is the Pkl language server** in Zed and Helix. The one the Zed extension downloads needs a system-wide Java, so it never started.
-- **A push starts the repository's checks.** A Claude Code hook runs the `check` or `test` task in the background and wakes the session only when it fails. Sessions had to remember to start them.
 - **Claude Code's worktrees go beside the repository**, where grove puts its own, instead of in `.claude/worktrees` inside the checkout. Clean ones left by subagents are removed after a day.
 - **hk refuses AI attribution and a title-case company name in commit messages**, in every repository with an `hk.pkl`. As instructions to Claude they were often missed, and did not reach other tools.
 - **Claude Code has a status line** with the model, effort, context size, plan limits and how long the prompt cache has left.
