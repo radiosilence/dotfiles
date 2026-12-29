@@ -12,6 +12,10 @@
 "~/.ssh/config/dotfiles" = { line = "Include ~/.dotfiles/ssh.d/*.conf" }
 # What each radiosilence project is, loaded by every session under the workspace.
 "~/workspace/radiosilence/CLAUDE.md" = { source = "~/.dotfiles/PROJECTS.md" }
+# Codex and Antigravity read Claude Code's instructions, so there is one copy. An
+# edit saved from any of them, or from the ChatGPT app, lands in the checkout.
+"~/.codex/AGENTS.md" = { source = "~/.dotfiles/.claude-personal/CLAUDE.md" }
+"~/.gemini/AGENTS.md" = { source = "~/.dotfiles/.claude-personal/CLAUDE.md" }
 
 # Stale links on machines set up before these files were removed.
 "~/Brewfile" = { mode = "absent" }
@@ -79,8 +83,12 @@ exclude = [".gitignore"]
 "~/.local/share/zsh/zsh-autosuggestions" = { url = "https://github.com/zsh-users/zsh-autosuggestions.git", ref = "master" }
 "~/.local/share/zsh/zsh-completions" = { url = "https://github.com/zsh-users/zsh-completions.git", ref = "master" }
 
-# Created here rather than by the ssh config edit, which would leave it 0755.
+# Created here rather than by the entries above, which would leave them 0755.
+# Antigravity's MCP configuration can hold tokens.
 [bootstrap.directories."~/.ssh"]
+mode = "0700"
+
+[bootstrap.directories."~/.gemini"]
 mode = "0700"
 
 # Homebrew asks before upgrading unless HOMEBREW_NO_ASK is set. Plain --greedy
