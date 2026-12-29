@@ -38,7 +38,7 @@ git config --global commit.gpgsign true
 | `config.d/mise/`           | Tools, packages, links and setup steps, some of them by role, and tasks   |
 | `config.d/zsh/conf.d/`     | The shell: numbered files for what has to run in order, then one per tool |
 | `git.d/`, `ssh.d/`         | Included from `~/.gitconfig` and `~/.ssh/config`                          |
-| `.claude-personal/`        | Claude Code's instructions, hooks and skills                              |
+| `.claude-personal/`        | Claude Code's hooks and skills, and the instructions every agent reads    |
 | `PROJECTS.md`, `SMELLS.md` | Notes Claude Code reads about the radiosilence projects and about UI      |
 
 The reasons are in comments beside what they explain. [CHANGELOG.md](CHANGELOG.md) has what changed.
