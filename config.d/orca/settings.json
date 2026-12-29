@@ -20,10 +20,12 @@
   "terminal.lightDividerColor": "#dcdcdc",
   "terminal.dividerThickness": 1,
 
-  // Sessions run in the shell, where mise sets CLAUDE_CONFIG_DIR per directory.
+  // A chat takes its environment, CLAUDE_CONFIG_DIR included, from the login shell.
   "agents.defaultAgent": "claude",
-  "agents.openAs": "terminal",
+  "agents.openAs": "chat",
 
   // ctrl-tab steps through tabs in the order they are drawn, as in Herdr.
   "tab.switchOrder": "position",
+  "terminal.separateLightTheme": false,
+  "terminal.backgroundOpacity": 1,
 }
