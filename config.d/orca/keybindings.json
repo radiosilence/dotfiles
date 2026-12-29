@@ -1,0 +1,25 @@
+{
+  "version": 1,
+  "keybindings": {},
+  "platforms": {
+    "darwin": {
+      "worktree.palette": ["Mod+P", "Alt+W"],
+      "worktree.quickOpen": ["Mod+Shift+P"],
+      "worktree.navigateDown": ["Mod+BracketRight"],
+      "worktree.navigateUp": ["Mod+BracketLeft"],
+      "botItem.back": [],
+      "worktree.history.back": [],
+      "worktree.history.forward": [],
+      "workspace.selectByIndex": ["Ctrl+1"],
+      "tab.selectByIndex": ["Mod+1"],
+      "terminal.closePane": ["Mod+Shift+W"],
+      "terminal.focusNextPane": ["Mod+Alt+ArrowRight", "Mod+Alt+ArrowDown"],
+      "terminal.focusPreviousPane": ["Mod+Alt+ArrowLeft", "Mod+Alt+ArrowUp"],
+      "terminal.clear": ["Mod+K"],
+      "floatingTerminal.toggle": ["Mod+Semicolon"],
+      "view.tasks": ["Alt+Shift+I", "Alt+Shift+P"]
+    },
+    "linux": {},
+    "win32": {}
+  }
+}

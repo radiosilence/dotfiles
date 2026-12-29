@@ -51,6 +51,10 @@ exclude = [".gitignore"]
 # A symlinked CARGO_HOME breaks crates that resolve paths against it (askama
 # via uniffi), so only the config file is linked.
 "~/.cargo/config.toml" = { source = "cargo/config.toml" }
+# Orca reads these from ~/.orca, where it also keeps generated hooks, and saves
+# through the links.
+"~/.orca/keybindings.json" = { source = "orca/keybindings.json" }
+"~/.orca/settings.json" = { source = "orca/settings.json" }
 
 # Agent profiles: config is versioned, runtime state and PII stay in ~. The
 # work profile is local-only, so its group lives in config.local.toml on the
