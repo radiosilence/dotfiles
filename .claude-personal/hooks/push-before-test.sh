@@ -33,4 +33,4 @@ else
 fi
 [ "$ahead" -gt 0 ] || exit 0
 
-deny "HEAD has $ahead unpushed commit(s). Push first (open or update the PR); CI then runs the checks."
+deny "HEAD has $ahead unpushed commit(s). Push first (open or update the PR), so that CI can start."
