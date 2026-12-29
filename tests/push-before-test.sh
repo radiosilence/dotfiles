@@ -103,6 +103,8 @@ while IFS= read -r command; do
   expect refuse unpushed "$command"
 done <<'EOF'
 cargo t
+cargo b --release
+cargo c
 cargo test>out
 cargo test>out 2>&1
 cargo test &>out
