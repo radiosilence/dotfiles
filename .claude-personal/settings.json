@@ -97,7 +97,7 @@
     }
   },
   "skipWorkflowUsageWarning": true,
-  "theme": "auto",
+  "theme": "custom:monokoan",
   "remoteControlAtStartup": true,
   "agentPushNotifEnabled": true,
   "autoMode": {

@@ -231,15 +231,17 @@ imports: [
     # can also add another files for your personal verbs
     verbs.hjson
 
-    # This file contains the skin to use when the terminal
-    # is dark (or when this couldn't be determined)
+    # The skin for each kind of terminal background; dark is also for when
+    # broot cannot tell
     {
         luma: [
             dark
             unknown
         ]
-        # (un)comment to choose your preferred skin
-        // file: skins/dark-blue.hjson
-        file: skins/native-16.hjson
+        file: skins/monokoan.hjson
+    }
+    {
+        luma: light
+        file: skins/monokoan-light.hjson
     }
 ]

@@ -15,6 +15,7 @@
 # Codex and Antigravity read Claude Code's instructions, so there is one copy. An
 # edit saved from any of them, or from the ChatGPT app, lands in the checkout.
 "~/.codex/AGENTS.md" = { source = "~/.dotfiles/.claude-personal/CLAUDE.md" }
+"~/.codex/themes/monokoan.tmTheme" = { source = "~/.dotfiles/config.d/bat/themes/monokoan.tmTheme" }
 "~/.gemini/AGENTS.md" = { source = "~/.dotfiles/.claude-personal/CLAUDE.md" }
 # Both also load skills from ~/.agents/skills, where Orca installs its own.
 "~/.agents/skills/cross-review" = { source = "~/.dotfiles/.claude-personal/skills/cross-review" }
@@ -39,6 +40,7 @@ manifest = "git"
 exclude = [".gitignore"]
 
 [dotfile_groups.config.entries]
+"~/.config/bat" = { mode = "symlink" }
 "~/.config/broot" = { mode = "symlink" }
 "~/.config/browser-schedule" = { mode = "symlink" }
 "~/.config/btop" = { mode = "symlink" }
@@ -49,15 +51,19 @@ exclude = [".gitignore"]
 "~/.config/koan" = { mode = "symlink" }
 "~/.config/lig" = { mode = "symlink" }
 "~/.config/lima" = { mode = "symlink" }
+"~/.config/lsd" = { mode = "symlink" }
 "~/.config/mise" = { mode = "symlink" }
 "~/.config/ni" = { mode = "symlink" }
 "~/.config/sift" = { mode = "symlink" }
 "~/.config/starship" = { mode = "symlink" }
 "~/.config/zed" = { mode = "symlink" }
 "~/.config/zsh" = { mode = "symlink" }
+"~/.config/zsh-patina" = { mode = "symlink" }
 # A symlinked CARGO_HOME breaks crates that resolve paths against it (askama
 # via uniffi), so only the config file is linked.
 "~/.cargo/config.toml" = { source = "cargo/config.toml" }
+# Codex writes the rest of its configuration, so only the theme's key is set in it.
+"~/.codex/config.toml/theme" = { source = "codex/theme.toml", merge = true }
 # Orca reads these from ~/.orca, where it also keeps generated hooks, and saves
 # through the links.
 "~/.orca/keybindings.json" = { source = "orca/keybindings.json" }
@@ -132,5 +138,22 @@ if [ "$(readlink ~/.cargo)" = "$d" ]; then
   rm ~/.cargo && mkdir ~/.cargo
   find "$d" -mindepth 1 -maxdepth 1 ! -name config.toml ! -name .gitignore -exec mv {} ~/.cargo/ \;
   rm -f "$d/.gitignore"
+fi
+'''
+
+# On macOS k9s reads ~/Library/Application Support/k9s, where it also keeps its
+# state, so only the skins are linked there. K9S_SKIN in zsh/conf.d/env.zsh
+# selects one, because that directory's config.yaml is not in this repository.
+# bat reads its themes, which delta also uses, from a cache of them.
+[bootstrap.hooks.post-dotfiles]
+description = "Link the k9s skins to where k9s looks for them on macOS, and rebuild bat's cache"
+run = '''
+if [ "$(uname)" = Darwin ]; then
+  d=~/Library/Application\ Support/k9s/skins
+  mkdir -p "$d" && ln -sf ~/.dotfiles/config.d/k9s/skins/monokoan*.yaml "$d"
+fi
+if command -v bat >/dev/null; then
+  # In a directory with a file called cache, bat would print that instead.
+  (cd ~/.config/bat && bat cache --build >/dev/null) || echo "bat cache --build failed; continuing" >&2
 fi
 '''

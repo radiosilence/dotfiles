@@ -13,3 +13,5 @@
 !statusline.sh
 !rules/
 !rules/**
+!themes/
+!themes/**
