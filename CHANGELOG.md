@@ -6,6 +6,7 @@ What changed and why, newest first, in a sentence or two each. The pull requests
 
 ### December
 
+- **The push-before-test hook judges the checkout a check runs in.** It refuses a slow check while that checkout has commits on no remote, and reads the command as the shell does. It used to refuse branches that were already pushed and commands that only mentioned a check, miss forms such as `mise r test`, and send every check to the background.
 - **The `cross-review` skill has another model review a change**, fixes what it finds and merges it, so that asking for a review or an automerge means the same in Claude Code, Codex and Antigravity.
 - **A push no longer starts the checks locally.** Each push to a branch started a full run, and several at once overloaded the laptop. The checks are left to CI.
 - **Codex and Antigravity read Claude Code's instructions.** Their global `AGENTS.md` files are links to its `CLAUDE.md`, because a separate copy goes out of date.
