@@ -20,6 +20,8 @@ Both stop for the steps that need a person, such as signing in to GitHub, then r
 
 Then choose the machine's roles in `config.d/mise/config.local.toml` and run `upd`.
 
+The `ai` role installs the Antigravity CLI, which needs `agy login` once, or `agy login --no-browser` over SSH.
+
 On Linux, `upd` never needs root: run `mise bootstrap` after declaring an apt package, and `mise run dotfiles:os-upgrade` to upgrade the system. Commits there are unsigned, because the signing key is in 1Password. To sign them, connect with `ssh -A` from a machine that has it and run:
 
 ```sh

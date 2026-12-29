@@ -6,6 +6,7 @@ What changed and why, newest first, in a sentence or two each. The pull requests
 
 ### December
 
+- **The `ai` role installs the Antigravity CLI**, `agy`, to run Gemini models in Orca. Homebrew has disabled `gemini-cli`, which it replaces. Its `settings.json` is not linked, because the CLI rewrites it and adds trusted folders and permission rules.
 - **The usage bar is gone from Herdr.** macOS denied it the Keychain item it read Claude's quota from, so it showed an error, and Claude Code's status line has the plan limits.
 - **Claude Code no longer pins a model**, and has an effort level for each: `xhigh` for Opus 5.6 and `high` for Opus 5.5.
 - **Ghostty uses Monokoan**, copied from [monokoan-themes](https://github.com/radiosilence/monokoan-themes), at the same text size as Herdr and Orca.

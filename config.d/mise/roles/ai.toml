@@ -1,2 +1,12 @@
 [bootstrap.packages]
 "brew-cask:claude" = { os = "macos" }
+"brew-cask:antigravity-cli" = { os = "macos" } # agy; Homebrew disabled gemini-cli in its favour
+
+[tools]
+antigravity-cli = { version = "latest", os = [
+  "linux",
+] } # macOS gets it from brew
+
+[env]
+# mise and Homebrew update agy. The cask sets this itself; mise's build does not.
+AGY_CLI_DISABLE_AUTO_UPDATE = "true"
