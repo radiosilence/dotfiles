@@ -7,6 +7,7 @@ What changed and why, newest first, in a sentence or two each. The pull requests
 ### December
 
 - **A push no longer starts the checks locally.** Each push to a branch started a full run, and several at once overloaded the laptop. The checks are left to CI.
+- **Codex and Antigravity read Claude Code's instructions.** Their global `AGENTS.md` files are links to its `CLAUDE.md`, because a separate copy goes out of date.
 - **The `ai` role installs the Antigravity CLI**, `agy`, to run Gemini models in Orca. Homebrew has disabled `gemini-cli`, which it replaces. Its `settings.json` is not linked, because the CLI rewrites it and adds trusted folders and permission rules.
 - **The usage bar is gone from Herdr.** macOS denied it the Keychain item it read Claude's quota from, so it showed an error, and Claude Code's status line has the plan limits.
 - **Claude Code no longer pins a model**, and has an effort level for each: `xhigh` for Opus 5.6 and `high` for Opus 5.5.
