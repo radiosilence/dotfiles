@@ -21,7 +21,7 @@ steps {
   // The applications read the generated themes through links, so they are
   // committed. There is no fix, because it would discard an edit made to one.
   ["monokoan"] {
-    glob = List("monokoan/*.pkl", "config.d/*/themes/[Mm]onokoan*")
+    glob = List("monokoan/**/*.pkl", "config.d/**/[Mm]onokoan*")
     check =
       "pkl test monokoan/test.pkl || { echo 'Change the colours in monokoan/, then run: mise run monokoan'; exit 1; }"
   }

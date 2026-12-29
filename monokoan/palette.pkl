@@ -1,5 +1,5 @@
-/// Monokoan's colours, named by role. The other modules in this directory render
-/// each application's theme from them; `mise run monokoan` writes the files.
+/// Monokoan's colours, named by role. The modules in `apps` render each
+/// application's theme from them, and `mise run monokoan` writes the files.
 module monokoan.palette
 
 typealias Colour = String(matches(Regex("#[0-9a-f]{6}")))

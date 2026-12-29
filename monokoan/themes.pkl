@@ -1,14 +1,11 @@
-/// Every file that `mise run monokoan` writes, by its path in the repository.
+/// Every file that `mise run monokoan` writes. Each module in `apps` lists its
+/// own in `output.files`, by their paths in the repository.
 module monokoan.themes
-
-import "ghostty.pkl"
-import "herdr.pkl"
-import "zed.pkl"
 
 output {
   files {
-    ...ghostty.output.files!!
-    ...herdr.output.files!!
-    ...zed.output.files!!
+    for (_, app in import*("apps/*.pkl")) {
+      ...app.output.files!!
+    }
   }
 }

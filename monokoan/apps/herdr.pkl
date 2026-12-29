@@ -1,4 +1,4 @@
-import "palette.pkl"
+import "../palette.pkl"
 
 local function theme(p: palette.Palette): Dynamic = new {
   background = p.background

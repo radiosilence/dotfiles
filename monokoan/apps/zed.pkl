@@ -1,4 +1,4 @@
-import "palette.pkl"
+import "../palette.pkl"
 
 local clear = "#00000000"
 
