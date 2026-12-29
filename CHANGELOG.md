@@ -6,6 +6,7 @@ What changed and why, newest first, in a sentence or two each. The pull requests
 
 ### December
 
+- **The `cross-review` skill has another model review a change**, fixes what it finds and merges it, so that asking for a review or an automerge means the same in Claude Code, Codex and Antigravity.
 - **A push no longer starts the checks locally.** Each push to a branch started a full run, and several at once overloaded the laptop. The checks are left to CI.
 - **Codex and Antigravity read Claude Code's instructions.** Their global `AGENTS.md` files are links to its `CLAUDE.md`, because a separate copy goes out of date.
 - **The `ai` role installs the Antigravity CLI**, `agy`, to run Gemini models in Orca. Homebrew has disabled `gemini-cli`, which it replaces. Its `settings.json` is not linked, because the CLI rewrites it and adds trusted folders and permission rules.
