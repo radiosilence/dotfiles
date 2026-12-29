@@ -43,7 +43,8 @@ Parallel or non-trivial work in an org directory (`~/workspace/<org>/`) goes in 
 ## Git & GitHub
 
 - Work in PRs; push to main only when asked. Commits are signed. Merge, don't rebase; PRs are squashed.
-- Never push tags or merge; the user does (a guvnor follows the `guv` skill).
+- Never push tags; the user does.
+- Merge a PR only after an appropriate review: by an agent or person who did not write it, as deep as the change is risky, with its findings resolved (a guvnor follows the `guv` skill).
 - No AI attribution anywhere: no Co-Authored-By, session links or "Generated with" footers.
 - Keep the PR description accurate on every push. Apply repo labels; a label waiving a safety gate, and any unsafe change (breaking, risky migration), gets its risk and justification in the PR body.
 - Every review thread you act on gets a reply naming the commit and what changed (or why not), then is resolved via the `resolveReviewThread` GraphQL mutation, in the same pass as the push. Check none you handled is left open.
