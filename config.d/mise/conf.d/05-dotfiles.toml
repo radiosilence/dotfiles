@@ -152,8 +152,10 @@ if [ "$(uname)" = Darwin ]; then
   d=~/Library/Application\ Support/k9s/skins
   mkdir -p "$d" && ln -sf ~/.dotfiles/config.d/k9s/skins/monokoan*.yaml "$d"
 fi
-if command -v bat >/dev/null; then
-  # In a directory with a file called cache, bat would print that instead.
-  (cd ~/.config/bat && bat cache --build >/dev/null) || echo "bat cache --build failed; continuing" >&2
+# The setup scripts do not activate mise, so bat may not be on PATH. Where it is
+# not installed yet, its postinstall builds the cache in the tools step.
+if bat=$(mise which bat 2>/dev/null); then
+  # bat takes `cache` for a path where one exists, and there is none here.
+  (cd ~/.config/bat && "$bat" cache --build >/dev/null) || echo "bat cache --build failed; continuing" >&2
 fi
 '''
