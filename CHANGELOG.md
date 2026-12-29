@@ -7,6 +7,7 @@ What changed and why, newest first, in a sentence or two each. The pull requests
 ### December
 
 - **The usage bar is gone from Herdr.** macOS denied it the Keychain item it read Claude's quota from, so it showed an error, and Claude Code's status line has the plan limits.
+- **Claude Code no longer pins a model**, and has an effort level for each: `xhigh` for Opus 5.6 and `high` for Opus 5.5.
 - **Ghostty uses Monokoan**, copied from [monokoan-themes](https://github.com/radiosilence/monokoan-themes), at the same text size as Herdr and Orca.
 - **Orca is set up like Herdr**, with the same keys where it has the action, Geist Mono and Monokoan. Claude opens in its chat. Its worktree location and app theme can only be set in the app.
 - **mr boxington replaces sccache.** It also caches build scripts, C compiles and links, keeps target directories in its cache so those of removed worktrees are collected, and shares the CPU between concurrent builds. A mise wrapper runs plain `cargo` through it; a direct call to rustup's `~/.cargo/bin/cargo` is not cached.
