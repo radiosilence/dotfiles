@@ -4,4 +4,4 @@ hk = "latest"
 shellcheck = "latest"
 shfmt = "latest"
 # The commit that `mise run monokoan` copies the Monokoan themes from.
-"http:monokoan-themes" = { version = "56341aac90089f953538aeef3d5a6e60e04b9896", url = "https://github.com/radiosilence/monokoan-themes/archive/{{ version }}.tar.gz", strip_components = 1 }
+"http:monokoan-themes" = { version = "c89fc901ab35fe204f8b3462ee2fdb8b66019e3f", url = "https://github.com/radiosilence/monokoan-themes/archive/{{ version }}.tar.gz", strip_components = 1 }
