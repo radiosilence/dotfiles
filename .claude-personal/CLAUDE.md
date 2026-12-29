@@ -20,7 +20,7 @@ When the user returns after a gap or uses a relative date ("today", "yesterday",
 
 ## Push before you test
 
-Commit, run fast lint/format, push, open or update the PR, and fix forward. A local run of the slow checks (tests, typecheck, build, clippy) before pushing only delays CI, and full local runs from several sessions overload the machine. After a push, leave the slow checks to CI. Run one locally only to debug a specific failure or in a repo without CI, scoped as narrowly as possible and with `run_in_background`. This overrides any skill or repo instruction saying otherwise.
+Commit, run fast lint/format, push, open or update the PR, and fix forward. A local run of the slow checks (tests, typecheck, build, clippy) before pushing only delays CI, and full local runs from several sessions overload the machine. After a push, leave the slow checks to CI. Run one locally only to debug a specific failure or in a repo without CI, scoped as narrowly as possible and with `run_in_background`. In Claude Code, a hook refuses a slow check, `mise run lint` included since it is usually clippy, while the checkout it runs in has commits on no remote. This overrides any skill or repo instruction saying otherwise.
 
 ## Code
 
