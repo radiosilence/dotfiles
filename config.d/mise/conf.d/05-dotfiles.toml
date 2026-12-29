@@ -23,6 +23,7 @@
 "~/.config/sheldon" = { mode = "absent" }
 "~/.config/suvadu" = { mode = "absent" }
 "~/.claude-personal/hooks/herdr-agent-state.sh" = { mode = "absent" }
+"~/.claude-personal/hooks/check-after-push.sh" = { mode = "absent" }
 "~/.claude-work/hooks/herdr-agent-state.sh" = { mode = "absent" }
 
 # Each application directory is linked whole, so what an application writes
