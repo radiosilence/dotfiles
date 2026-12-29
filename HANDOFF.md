@@ -6,7 +6,7 @@ Written 2026-12-29. Covers the switch from sccache to [mr boxington](https://mr-
 
 [#146](https://github.com/radiosilence/dotfiles/pull/146) is merged and live. A global `[wrappers.cargo]` entry in `config.d/mise/roles/dev.toml` runs plain `cargo` through mbx, and `config.d/cargo/config.toml` no longer sets `rustc-wrapper`. In a repository with its own `rust` entry, `which cargo` in a login shell prints `~/.local/share/mise/command-wrappers/bin/cargo`.
 
-Left to do: `mise prune` to remove the sccache 0.23.0 install. sccache's cache directory is already gone.
+Left to do: `mise uninstall sccache@0.23.0`. `mise prune` would also remove about 40 other tool versions that no tracked config requires. sccache's cache directory is already gone.
 
 Measured on fresh clones of fastmail-cli, `jobs = 4` throughout:
 
