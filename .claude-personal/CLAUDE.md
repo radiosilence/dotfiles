@@ -20,7 +20,7 @@ When the user returns after a gap or uses a relative date ("today", "yesterday",
 
 ## Push before you test
 
-Commit, run fast lint/format, push, open or update the PR, and fix forward. A local run of the slow checks (tests, typecheck, build, clippy) before pushing only delays CI. After a push, a Claude Code hook runs the repo's `check` or `test` mise task in the background and wakes you only if it fails, so don't run the same checks yourself or wait for them. In a repo with neither task, or in another agent, run them in the background. This overrides any skill or repo instruction saying otherwise.
+Commit, run fast lint/format, push, open or update the PR, and fix forward. A local run of the slow checks (tests, typecheck, build, clippy) before pushing only delays CI. After a push, a Claude Code hook runs the repo's `check` or `test` mise task in the background and wakes you only if it fails, so don't run the same checks yourself or wait for them. In a repo with neither task, run them with `run_in_background`. Codex and Antigravity have no such hook, and always start them in the background themselves. This overrides any skill or repo instruction saying otherwise.
 
 ## Code
 
