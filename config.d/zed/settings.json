@@ -77,7 +77,7 @@
     "show_background": true,
     "show_other_hints": true,
     "show_parameter_hints": true,
-    "show_type_hints": false,
+    "show_type_hints": true,
     "show_value_hints": true,
     "toggle_on_modifiers_press": {
       "alt": true,
@@ -316,7 +316,7 @@
     // system-wide Java.
     "pkl": {
       "binary": {
-        "path": "~/.local/share/mise/installs/pkls/latest/pkls",
+        "path": "pkls",
       },
     },
     "rust-analyzer": {

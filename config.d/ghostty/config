@@ -1,9 +1,9 @@
-theme = monokai-pro
+theme = Monokoan
 background-opacity = 1
 background-blur = 20
 macos-titlebar-style = transparent
 font-family = Geist Mono
-font-size = 11
+font-size = 14
 font-style = Regular
 keybind = global:§=toggle_quick_terminal
 quick-terminal-animation-duration = 0
