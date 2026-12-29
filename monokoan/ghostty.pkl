@@ -1,0 +1,19 @@
+import "palette.pkl"
+
+local function theme(p: palette.Palette): String =
+  """
+  \(p.terminal().mapIndexed((i, colour) -> "palette = \(i)=\(colour)").join("\n"))
+  background = \(p.background)
+  foreground = \(p.code)
+  cursor-color = \(p.accent)
+  selection-background = \(p.selected)
+  selection-foreground = \(p.code)
+
+  """
+
+output {
+  files {
+    ["config.d/ghostty/themes/Monokoan"] { text = theme(palette.dark) }
+    ["config.d/ghostty/themes/Monokoan Light"] { text = theme(palette.light) }
+  }
+}

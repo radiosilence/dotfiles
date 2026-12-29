@@ -38,6 +38,7 @@ git config --global commit.gpgsign true
 | `config.d/mise/`           | Tools, packages, links and setup steps, some of them by role, and tasks   |
 | `config.d/zsh/conf.d/`     | The shell: numbered files for what has to run in order, then one per tool |
 | `git.d/`, `ssh.d/`         | Included from `~/.gitconfig` and `~/.ssh/config`                          |
+| `monokoan/`                | The Monokoan theme's colours, and how each application's file uses them   |
 | `.claude-personal/`        | Claude Code's setup; Codex and Antigravity share instructions and a skill |
 | `PROJECTS.md`, `SMELLS.md` | Notes the agents read about the radiosilence projects and about UI        |
 
@@ -52,6 +53,7 @@ The reasons are in comments beside what they explain. [CHANGELOG.md](CHANGELOG.m
 | `kill-port <port>`                   | Stop whatever is listening on a TCP port                             |
 | `prune [path]...`                    | Delete directories under 3 MB, after listing them                    |
 | `clean-dls [path]...`                | Delete release clutter (nfo, sfv, images, samples), after listing it |
+| `mise run monokoan`                  | Generate the Monokoan themes, in this repository                     |
 | `mise run xcode:reset`               | Remove the Xcode command line tools so macOS installs them again     |
 | `take <dir>`, `taketmp`              | Create a directory, or a temporary one, and go to it                 |
 | `kubectx <context>`, `kubens <name>` | Switch context, or the context's namespace                           |

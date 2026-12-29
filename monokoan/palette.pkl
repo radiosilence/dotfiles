@@ -1,0 +1,135 @@
+/// Monokoan's colours, named by role. The other modules in this directory render
+/// each application's theme from them; `mise run monokoan` writes the files.
+module monokoan.palette
+
+typealias Colour = String(matches(Regex("#[0-9a-f]{6}")))
+
+open class Hues {
+  red: Colour
+  orange: Colour
+  yellow: Colour
+  green: Colour
+  cyan: Colour
+  purple: Colour
+
+  /// In the order of the terminal's colours 1 to 6. Orange takes the place of
+  /// blue, as in Monokai Pro.
+  function ansi(): List<Colour> = List(red, green, yellow, orange, purple, cyan)
+}
+
+class Palette extends Hues {
+  /// Behind text being edited, and the terminal.
+  background: Colour
+  /// Around it: bars, panels and the window.
+  chrome: Colour
+  /// Raised above both: popovers and buttons.
+  surface: Colour
+  border: Colour
+  hover: Colour
+  selected: Colour
+
+  /// The interface's text.
+  text: Colour
+  /// Text being edited, and the terminal's.
+  code: Colour
+  strong: Colour
+  muted: Colour
+  faint: Colour
+
+  accent: Colour = green
+  /// Text on the accent.
+  onAccent: Colour
+  /// Laid over anything with an alpha, to set it off from its surroundings.
+  overlay: Colour
+
+  success: Colour = green
+  warning: Colour = orange
+  danger: Colour = red
+  info: Colour = cyan
+
+  /// The terminal's colours 0, 7, 8 and 15.
+  black: Colour
+  white: Colour
+  brightBlack: Colour = muted
+  brightWhite: Colour
+  /// The terminal's colours 9 to 14.
+  bright: Hues
+
+  /// The terminal's sixteen colours.
+  function terminal(): List<Colour> =
+    List(black) + ansi() + List(white, brightBlack) + bright.ansi() + List(brightWhite)
+}
+
+dark: Palette = new {
+  background = "#2a2a2a"
+  chrome = "#242424"
+  surface = "#353535"
+  border = "#404040"
+  hover = "#565656"
+  selected = "#4b4b4b"
+
+  text = "#cccccc"
+  code = "#e2e2e2"
+  strong = "#ffffff"
+  muted = "#9e9e9e"
+  faint = "#787878"
+
+  onAccent = "#1e1e1e"
+  overlay = "#ffffff"
+
+  red = "#f9688a"
+  orange = "#f79b6e"
+  yellow = "#fcd973"
+  green = "#7dd3a7"
+  cyan = "#81dbe6"
+  purple = "#ab9eed"
+
+  black = selected
+  white = code
+  brightWhite = strong
+  bright {
+    red = "#ff839d"
+    orange = "#ffb089"
+    yellow = "#ffea96"
+    green = "#99e0ba"
+    cyan = "#9fe9f2"
+    purple = "#bab0f4"
+  }
+}
+
+light: Palette = new {
+  background = "#fafafa"
+  chrome = "#f2f2f2"
+  surface = "#ffffff"
+  border = "#dcdcdc"
+  hover = "#c4c4c4"
+  selected = "#d4d4d4"
+
+  text = "#333333"
+  code = "#2a2a2a"
+  strong = "#111111"
+  muted = "#666666"
+  faint = "#8a8a8a"
+
+  onAccent = "#ffffff"
+  overlay = "#000000"
+
+  red = "#c82d61"
+  orange = "#c04108"
+  yellow = "#a65700"
+  green = "#1f7a50"
+  cyan = "#007792"
+  purple = "#7058be"
+
+  black = strong
+  white = muted
+  brightWhite = text
+  bright {
+    red = "#a2234e"
+    orange = "#9b3306"
+    yellow = "#854501"
+    green = "#16603e"
+    cyan = "#005e74"
+    purple = "#594599"
+  }
+}

@@ -1,0 +1,216 @@
+import "palette.pkl"
+
+local clear = "#00000000"
+
+local ansiNames = List("black", "red", "green", "yellow", "blue", "magenta", "cyan", "white")
+
+/// Each of these also has a background and a border.
+local function statuses(p: palette.Palette): Mapping<String, String> = new {
+  ["conflict"] = p.warning
+  ["created"] = p.success
+  ["deleted"] = p.danger
+  ["error"] = p.danger
+  ["hidden"] = p.faint
+  ["hint"] = p.muted
+  ["ignored"] = p.faint
+  ["info"] = p.info
+  ["modified"] = p.warning
+  ["predictive"] = p.faint
+  ["renamed"] = p.info
+  ["success"] = p.success
+  ["unreachable"] = p.muted
+  ["warning"] = p.warning
+}
+
+local function syntax(p: palette.Palette): Mapping<String, String> = new {
+  ["attribute"] = p.cyan
+  ["boolean"] = p.purple
+  ["comment"] = p.muted
+  ["comment.doc"] = p.muted
+  ["constant"] = p.purple
+  ["constructor"] = p.red
+  ["diff.minus"] = p.danger
+  ["diff.plus"] = p.success
+  ["embedded"] = p.code
+  ["emphasis"] = p.strong
+  ["emphasis.strong"] = p.strong
+  ["enum"] = p.cyan
+  ["function"] = p.green
+  ["hint"] = p.muted
+  ["keyword"] = p.red
+  ["label"] = p.green
+  ["link_text"] = p.accent
+  ["link_uri"] = p.accent
+  ["namespace"] = p.code
+  ["number"] = p.purple
+  ["operator"] = p.red
+  ["predictive"] = p.faint
+  ["preproc"] = p.purple
+  ["primary"] = p.code
+  ["property"] = p.code
+  ["punctuation"] = p.muted
+  ["punctuation.bracket"] = p.muted
+  ["punctuation.delimiter"] = p.muted
+  ["punctuation.list_marker"] = p.muted
+  ["punctuation.markup"] = p.red
+  ["punctuation.special"] = p.muted
+  ["selector"] = p.green
+  ["selector.pseudo"] = p.cyan
+  ["string"] = p.yellow
+  ["string.escape"] = p.purple
+  ["string.regex"] = p.yellow
+  ["string.special"] = p.orange
+  ["string.special.symbol"] = p.orange
+  ["tag"] = p.red
+  ["text.literal"] = p.yellow
+  ["title"] = p.yellow
+  ["type"] = p.cyan
+  ["variable"] = p.code
+  ["variable.parameter"] = p.orange
+  ["variable.special"] = p.muted
+  ["variant"] = p.purple
+}
+
+local italic =
+  Set(
+    "attribute",
+    "comment",
+    "comment.doc",
+    "emphasis",
+    "predictive",
+    "variable.parameter",
+    "variable.special",
+  )
+
+local function player(colour: String, selected: String): Dynamic = new {
+  cursor = colour
+  background = colour
+  selection = selected
+}
+
+local function style(p: palette.Palette): Mapping<String, Any> = new {
+  ["background.appearance"] = "opaque"
+  ["accents"] = List(p.red, p.orange, p.yellow, p.green, p.cyan, p.purple)
+  ["background"] = p.chrome
+  ["surface.background"] = p.chrome
+  ["elevated_surface.background"] = p.surface
+  ["border"] = p.border
+  ["border.variant"] = p.border
+  ["border.focused"] = p.accent
+  ["border.selected"] = p.accent
+  ["border.transparent"] = clear
+  ["border.disabled"] = p.border
+  ["element.background"] = p.surface
+  ["element.hover"] = p.hover + "80"
+  ["element.active"] = p.hover
+  ["element.selected"] = p.selected
+  ["element.disabled"] = p.surface
+  ["ghost_element.background"] = clear
+  ["ghost_element.hover"] = p.hover + "59"
+  ["ghost_element.active"] = p.hover
+  ["ghost_element.selected"] = p.selected
+  ["ghost_element.disabled"] = clear
+  ["drop_target.background"] = p.accent + "33"
+  ["text"] = p.text
+  ["text.muted"] = p.muted
+  ["text.placeholder"] = p.muted
+  ["text.disabled"] = p.faint
+  ["text.accent"] = p.accent
+  ["link_text.hover"] = p.accent
+  ["icon"] = p.text
+  ["icon.muted"] = p.muted
+  ["icon.placeholder"] = p.muted
+  ["icon.disabled"] = p.faint
+  ["icon.accent"] = p.accent
+  ["title_bar.background"] = p.chrome
+  ["title_bar.inactive_background"] = p.chrome
+  ["status_bar.background"] = p.chrome
+  ["toolbar.background"] = p.background
+  ["tab_bar.background"] = p.chrome
+  ["tab.inactive_background"] = p.chrome
+  ["tab.active_background"] = p.background
+  ["panel.background"] = p.chrome
+  ["panel.focused_border"] = null
+  ["pane.focused_border"] = null
+  ["search.match_background"] = p.yellow + "40"
+  ["search.active_match_background"] = p.yellow + "80"
+  ["scrollbar.thumb.background"] = p.overlay + "2e"
+  ["scrollbar.thumb.hover_background"] = p.overlay + "4d"
+  ["scrollbar.thumb.border"] = clear
+  ["scrollbar.track.background"] = clear
+  ["scrollbar.track.border"] = clear
+  ["editor.foreground"] = p.code
+  ["editor.background"] = p.background
+  ["editor.gutter.background"] = p.background
+  ["editor.subheader.background"] = p.surface
+  ["editor.active_line.background"] = p.overlay + "0a"
+  ["editor.highlighted_line.background"] = p.overlay + "12"
+  ["editor.line_number"] = p.faint
+  ["editor.active_line_number"] = p.strong
+  ["editor.hover_line_number"] = p.text
+  ["editor.invisible"] = p.hover
+  ["editor.wrap_guide"] = p.overlay + "12"
+  ["editor.active_wrap_guide"] = p.overlay + "24"
+  ["editor.document_highlight.read_background"] = p.overlay + "17"
+  ["editor.document_highlight.write_background"] = p.accent + "2e"
+  ["terminal.background"] = p.background
+  ["terminal.foreground"] = p.code
+  ["terminal.bright_foreground"] = p.strong
+  ["terminal.dim_foreground"] = p.muted
+  ["version_control.added"] = p.success
+  ["version_control.modified"] = p.warning
+  ["version_control.deleted"] = p.danger
+  ["version_control.word_added"] = p.success + "40"
+  ["version_control.word_deleted"] = p.danger + "4d"
+  ["version_control.conflict_marker.ours"] = p.success + "1a"
+  ["version_control.conflict_marker.theirs"] = p.info + "1a"
+  for (i, name in ansiNames) {
+    ["terminal.ansi.\(name)"] = p.terminal()[i]
+    ["terminal.ansi.bright_\(name)"] = p.terminal()[i + 8]
+    ["terminal.ansi.dim_\(name)"] = p.terminal()[i] + "b3"
+  }
+  for (status, colour in statuses(p)) {
+    [status] = colour
+    ["\(status).background"] = colour + "1f"
+    ["\(status).border"] = colour + "59"
+  }
+  ["players"] =
+    List(player(p.accent, p.overlay + "2e"))
+      + List(p.cyan, p.orange, p.purple, p.yellow, p.red, p.strong, p.muted)
+        .map((colour) -> player(colour, colour + "3d"))
+  ["syntax"] = new Mapping {
+    for (scope, colour in syntax(p)) {
+      [scope] {
+        color = colour
+        when (italic.contains(scope)) {
+          font_style = "italic"
+        }
+        when (scope == "emphasis.strong") {
+          font_weight = 700
+        }
+      }
+    }
+  }
+}
+
+local function theme(mode: "dark" | "light", p: palette.Palette): Dynamic = new {
+  name = "monokoan \(mode)"
+  appearance = mode
+  style = style(p)
+}
+
+output {
+  files {
+    ["config.d/zed/themes/monokoan.json"] {
+      value = new Dynamic {
+        `$schema` = "https://zed.dev/schema/themes/v0.2.0.json"
+        name = "monokoan"
+        author = "radiosilence heavy industries ltd"
+        themes = List(theme("dark", palette.dark), theme("light", palette.light))
+      }
+      renderer = new JsonRenderer {
+        omitNullProperties = false
+      }
+    }
+  }
+}

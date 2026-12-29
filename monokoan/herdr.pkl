@@ -1,0 +1,44 @@
+import "palette.pkl"
+
+local function theme(p: palette.Palette): Dynamic = new {
+  background = p.background
+  foreground = p.code
+  selection = p.selected
+  cursor = p.accent
+  ansi = p.terminal()
+  colors {
+    canvas = p.chrome
+    chrome = p.chrome
+    surface = p.chrome
+    popover = p.surface
+    raised = p.surface
+    hover = p.surface
+    selected = p.border
+    border = p.border
+    input = p.hover
+    muted = p.muted
+    dim = p.faint
+    accent = p.accent
+    accent_foreground = p.onAccent
+    solid = p.accent
+    solid_foreground = p.onAccent
+    working = p.yellow
+    blocked = p.danger
+    done = p.success
+    idle = p.muted
+    `unknown` = p.faint
+  }
+}
+
+output {
+  files {
+    ["config.d/herdr-app/themes/monokoan.json"] {
+      value = theme(palette.dark)
+      renderer = new JsonRenderer {}
+    }
+    ["config.d/herdr-app/themes/monokoan-light.json"] {
+      value = theme(palette.light)
+      renderer = new JsonRenderer {}
+    }
+  }
+}

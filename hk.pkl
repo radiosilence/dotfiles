@@ -18,4 +18,11 @@ steps {
     glob = List(".zshrc", "setup-macos", "**/*.zsh")
     check = "for f in {{files}}; do zsh -n $f || exit 1; done"
   }
+  // The applications read the generated themes through links, so they are
+  // committed. There is no fix, because it would discard an edit made to one.
+  ["monokoan"] {
+    glob = List("monokoan/*.pkl", "config.d/*/themes/[Mm]onokoan*")
+    check =
+      "pkl test monokoan/test.pkl || { echo 'Change the colours in monokoan/, then run: mise run monokoan'; exit 1; }"
+  }
 }

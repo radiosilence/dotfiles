@@ -1,0 +1,14 @@
+/// Every file that `mise run monokoan` writes, by its path in the repository.
+module monokoan.themes
+
+import "ghostty.pkl"
+import "herdr.pkl"
+import "zed.pkl"
+
+output {
+  files {
+    ...ghostty.output.files!!
+    ...herdr.output.files!!
+    ...zed.output.files!!
+  }
+}

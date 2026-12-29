@@ -1,0 +1,10 @@
+/// Fails for each committed theme that differs from what the palette generates.
+amends "pkl:test"
+
+import "themes.pkl"
+
+facts {
+  for (path, file in themes.output.files!!) {
+    [path] { read("../\(path)").text == file.text }
+  }
+}

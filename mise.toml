@@ -1,5 +1,10 @@
 [tools]
 arbitre = "latest"
 hk = "latest"
+pkl = "latest"
 shellcheck = "latest"
 shfmt = "latest"
+
+[tasks.monokoan]
+description = "Generate the Monokoan themes from monokoan/palette.pkl"
+run = "pkl eval -m . monokoan/themes.pkl"
