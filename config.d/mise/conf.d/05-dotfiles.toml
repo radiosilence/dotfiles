@@ -134,3 +134,15 @@ if [ "$(readlink ~/.cargo)" = "$d" ]; then
   rm -f "$d/.gitignore"
 fi
 '''
+
+# On macOS k9s reads ~/Library/Application Support/k9s, where it also keeps its
+# state, so only the skins are linked there. K9S_SKIN in zsh/conf.d/env.zsh
+# selects one, because that directory's config.yaml is not in this repository.
+[bootstrap.hooks.post-dotfiles]
+description = "Link the k9s skins to where k9s looks for them on macOS"
+run = '''
+if [ "$(uname)" = Darwin ]; then
+  d=~/Library/Application\ Support/k9s/skins
+  mkdir -p "$d" && ln -sf ~/.dotfiles/config.d/k9s/skins/monokoan*.yaml "$d"
+fi
+'''

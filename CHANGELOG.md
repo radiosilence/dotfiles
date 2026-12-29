@@ -6,6 +6,7 @@ What changed and why, newest first, in a sentence or two each. The pull requests
 
 ### December
 
+- **Helix, k9s and btop use Monokoan**, generated from the same palette. On macOS k9s never read `config.d/k9s`, because it looks in `~/Library/Application Support`, so `upd` links the skins there and `K9S_SKIN` selects one. The tools that draw with the terminal's colours, such as starship, lig and broot, already followed Ghostty.
 - **Monokoan's colours are defined once**, in `monokoan/palette.pkl`, and `mise run monokoan` generates the Zed, Herdr and Ghostty themes from it. Each colour was repeated through five files. `hk check` fails when a theme does not match the palette.
 - **The push-before-test hook judges the checkout a check runs in.** It refuses a slow check while that checkout has commits on no remote, and reads the command as the shell does. It used to refuse branches that were already pushed and commands that only mentioned a check, miss forms such as `mise r test`, and send every check to the background. Only a real push of the same checkout excuses a check after it.
 - **The `cross-review` skill has another model review a change**, fixes what it finds and merges it, so that asking for a review or an automerge means the same in Claude Code, Codex and Antigravity.

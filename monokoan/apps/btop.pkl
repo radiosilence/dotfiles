@@ -1,0 +1,54 @@
+import "../palette.pkl"
+
+local function colours(p: palette.Palette): Mapping<String, String> = new {
+  ["main_bg"] = p.background
+  ["main_fg"] = p.code
+  ["title"] = p.strong
+  ["hi_fg"] = p.accent
+  ["selected_bg"] = p.selected
+  ["selected_fg"] = p.strong
+  ["inactive_fg"] = p.faint
+  ["graph_text"] = p.muted
+  ["meter_bg"] = p.border
+  ["proc_misc"] = p.accent
+  for (box in List("cpu_box", "mem_box", "net_box", "proc_box")) {
+    [box] = p.hover
+  }
+  ["div_line"] = p.border
+  ["proc_pause_bg"] = p.red
+  ["proc_follow_bg"] = p.cyan
+  ["proc_banner_bg"] = p.purple
+  ["proc_banner_fg"] = p.onAccent
+  ["followed_bg"] = p.cyan
+  ["followed_fg"] = p.onAccent
+  for (load in List("temp", "cpu", "process")) {
+    ["\(load)_start"] = p.green
+    ["\(load)_mid"] = p.yellow
+    ["\(load)_end"] = p.red
+  }
+  for (
+    graph, hue in
+      Map(
+        "free", "green",
+        "cached", "cyan",
+        "available", "yellow",
+        "used", "red",
+        "download", "purple",
+        "upload", "orange",
+      )
+  ) {
+    ["\(graph)_start"] = p.getProperty(hue)
+    ["\(graph)_mid"] = ""
+    ["\(graph)_end"] = p.bright.getProperty(hue)
+  }
+}
+
+local function theme(p: palette.Palette): String =
+  colours(p).toMap().entries.map((it) -> "theme[\(it.key)]=\"\(it.value)\"\n").join("")
+
+output {
+  files {
+    ["config.d/btop/themes/monokoan.theme"] { text = theme(palette.dark) }
+    ["config.d/btop/themes/monokoan-light.theme"] { text = theme(palette.light) }
+  }
+}

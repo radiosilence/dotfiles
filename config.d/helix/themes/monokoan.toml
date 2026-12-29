@@ -1,0 +1,111 @@
+"attribute" = { fg = "cyan", modifiers = ["italic"] }
+"comment" = { fg = "muted", modifiers = ["italic"] }
+"constant" = "purple"
+"constructor" = "red"
+"function" = "green"
+"keyword" = "red"
+"keyword.directive" = "purple"
+"label" = "green"
+"namespace" = "code"
+"operator" = "red"
+"punctuation" = "muted"
+"special" = "accent"
+"string" = "yellow"
+"string.special" = "orange"
+"tag" = "red"
+"type" = "cyan"
+"type.enum.variant" = "purple"
+"variable" = "code"
+"variable.builtin" = { fg = "muted", modifiers = ["italic"] }
+"variable.parameter" = { fg = "orange", modifiers = ["italic"] }
+
+"markup.bold" = { fg = "strong", modifiers = ["bold"] }
+"markup.heading" = { fg = "yellow", modifiers = ["bold"] }
+"markup.italic" = { fg = "strong", modifiers = ["italic"] }
+"markup.link" = { fg = "accent", underline = { style = "line" } }
+"markup.list" = "red"
+"markup.quote" = { fg = "muted", modifiers = ["italic"] }
+"markup.raw" = "yellow"
+"markup.strikethrough" = { modifiers = ["crossed_out"] }
+
+"diff.delta" = "warning"
+"diff.minus" = "danger"
+"diff.plus" = "success"
+
+"error" = "danger"
+"hint" = "muted"
+"info" = "info"
+"warning" = "warning"
+"diagnostic.deprecated" = { modifiers = ["crossed_out"] }
+"diagnostic.error" = { underline = { color = "danger", style = "curl" } }
+"diagnostic.hint" = { underline = { color = "muted", style = "curl" } }
+"diagnostic.info" = { underline = { color = "info", style = "curl" } }
+"diagnostic.unnecessary" = { fg = "faint" }
+"diagnostic.warning" = { underline = { color = "warning", style = "curl" } }
+
+"ui.background" = { bg = "background" }
+"ui.background.separator" = "border"
+"ui.bufferline" = { fg = "muted", bg = "chrome" }
+"ui.bufferline.active" = { fg = "code", bg = "background" }
+"ui.cursor" = { fg = "background", bg = "muted" }
+"ui.cursor.match" = { bg = "hover" }
+"ui.cursor.primary" = { fg = "onAccent", bg = "accent" }
+"ui.cursorline.primary" = { bg = "chrome" }
+"ui.debug" = "danger"
+"ui.help" = { fg = "text", bg = "surface" }
+"ui.highlight" = { bg = "selected" }
+"ui.linenr" = "faint"
+"ui.linenr.selected" = "strong"
+"ui.menu" = { fg = "text", bg = "surface" }
+"ui.menu.scroll" = { fg = "muted", bg = "surface" }
+"ui.menu.selected" = { fg = "strong", bg = "selected" }
+"ui.picker.header.column" = "muted"
+"ui.picker.header.column.active" = { fg = "accent", modifiers = ["bold"] }
+"ui.popup" = { fg = "text", bg = "surface" }
+"ui.selection" = { bg = "selected" }
+"ui.statusline" = { fg = "text", bg = "chrome" }
+"ui.statusline.inactive" = { fg = "faint", bg = "chrome" }
+"ui.statusline.insert" = { fg = "onAccent", bg = "yellow" }
+"ui.statusline.normal" = { fg = "onAccent", bg = "accent" }
+"ui.statusline.select" = { fg = "onAccent", bg = "purple" }
+"ui.text" = "code"
+"ui.text.directory" = "cyan"
+"ui.text.focus" = { fg = "strong", bg = "selected" }
+"ui.text.inactive" = "faint"
+"ui.virtual" = "faint"
+"ui.virtual.indent-guide" = "border"
+"ui.virtual.jump-label" = { fg = "danger", modifiers = ["bold"] }
+"ui.virtual.ruler" = { bg = "chrome" }
+"ui.virtual.whitespace" = "border"
+"ui.window" = "border"
+"tabstop" = { bg = "selected" }
+
+[palette]
+red = "#f9688a"
+orange = "#f79b6e"
+yellow = "#fcd973"
+green = "#7dd3a7"
+cyan = "#81dbe6"
+purple = "#ab9eed"
+background = "#2a2a2a"
+chrome = "#242424"
+surface = "#353535"
+border = "#404040"
+hover = "#565656"
+selected = "#4b4b4b"
+text = "#cccccc"
+code = "#e2e2e2"
+strong = "#ffffff"
+muted = "#9e9e9e"
+faint = "#787878"
+accent = "#7dd3a7"
+onAccent = "#1e1e1e"
+overlay = "#ffffff"
+success = "#7dd3a7"
+warning = "#f79b6e"
+danger = "#f9688a"
+info = "#81dbe6"
+black = "#4b4b4b"
+white = "#e2e2e2"
+brightBlack = "#9e9e9e"
+brightWhite = "#ffffff"

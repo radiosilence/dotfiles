@@ -11,3 +11,4 @@ fi
 
 export KERL_BUILD_DOCS=yes
 export DD_TOKEN_STORAGE=file               # pup OAuth tokens in ~/.config/pup/ (0600) instead of keychain
+export K9S_SKIN=monokoan                   # over the config.yaml macOS keeps in ~/Library; see 05-dotfiles.toml

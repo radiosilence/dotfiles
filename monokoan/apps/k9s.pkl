@@ -1,0 +1,148 @@
+import "../palette.pkl"
+
+local function skin(p: palette.Palette): Dynamic = new {
+  k9s {
+    body {
+      fgColor = p.code
+      bgColor = p.background
+      logoColor = p.accent
+      logoColorMsg = p.text
+      logoColorInfo = p.info
+      logoColorWarn = p.warning
+      logoColorError = p.danger
+    }
+    prompt {
+      fgColor = p.code
+      bgColor = p.background
+      suggestColor = p.faint
+      // A mapping, because `default` is not an ordinary property of an object.
+      border = new Mapping {
+        ["command"] = p.accent
+        ["default"] = p.hover
+      }
+    }
+    info {
+      fgColor = p.text
+      sectionColor = p.muted
+      k9sRevColor = p.cyan
+      cpuColor = p.green
+      memColor = p.purple
+    }
+    help {
+      fgColor = p.code
+      bgColor = p.background
+      sectionColor = p.cyan
+      keyColor = p.accent
+      numKeyColor = p.purple
+    }
+    dialog {
+      fgColor = p.text
+      bgColor = p.surface
+      buttonFgColor = p.text
+      buttonBgColor = p.selected
+      buttonFocusFgColor = p.onAccent
+      buttonFocusBgColor = p.accent
+      labelFgColor = p.muted
+      fieldFgColor = p.code
+    }
+    frame {
+      border {
+        fgColor = p.hover
+        focusColor = p.accent
+      }
+      menu {
+        fgColor = p.muted
+        keyColor = p.accent
+        numKeyColor = p.purple
+      }
+      crumbs {
+        fgColor = p.onAccent
+        bgColor = p.muted
+        activeColor = p.accent
+      }
+      // k9s also draws rows that have not changed in `newColor`.
+      status {
+        newColor = p.code
+        modifyColor = p.yellow
+        addColor = p.success
+        pendingColor = p.warning
+        errorColor = p.danger
+        highlightColor = p.info
+        killColor = p.purple
+        completedColor = p.muted
+      }
+      title {
+        fgColor = p.accent
+        bgColor = p.background
+        highlightColor = p.yellow
+        counterColor = p.purple
+        filterColor = p.orange
+      }
+    }
+    views {
+      table {
+        fgColor = p.code
+        bgColor = p.background
+        // The selected row is filled with the colour of its status.
+        cursorFgColor = p.onAccent
+        cursorBgColor = p.accent
+        markColor = p.yellow
+        header {
+          fgColor = p.muted
+          bgColor = p.background
+          sorterColor = p.accent
+          selectedSortColumnColor = p.accent
+        }
+      }
+      xray {
+        fgColor = p.code
+        bgColor = p.background
+        cursorColor = p.selected
+        cursorTextColor = p.strong
+        graphicColor = p.muted
+      }
+      charts {
+        bgColor = p.background
+        dialBgColor = p.background
+        chartBgColor = p.background
+        defaultDialColors = List(p.success, p.danger)
+        defaultChartColors = List(p.success, p.danger)
+        focusFgColor = p.strong
+        focusBgColor = p.selected
+      }
+      yaml {
+        keyColor = p.green
+        colonColor = p.muted
+        valueColor = p.yellow
+      }
+      picker {
+        mainColor = p.code
+        focusColor = p.accent
+        shortcutColor = p.purple
+      }
+      logs {
+        fgColor = p.code
+        bgColor = p.background
+        indicator {
+          fgColor = p.muted
+          bgColor = p.chrome
+          toggleOnColor = p.success
+          toggleOffColor = p.faint
+        }
+      }
+    }
+  }
+}
+
+output {
+  files {
+    ["config.d/k9s/skins/monokoan.yaml"] {
+      value = skin(palette.dark)
+      renderer = new YamlRenderer {}
+    }
+    ["config.d/k9s/skins/monokoan-light.yaml"] {
+      value = skin(palette.light)
+      renderer = new YamlRenderer {}
+    }
+  }
+}
