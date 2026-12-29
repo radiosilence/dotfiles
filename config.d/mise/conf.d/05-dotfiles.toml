@@ -16,6 +16,8 @@
 # edit saved from any of them, or from the ChatGPT app, lands in the checkout.
 "~/.codex/AGENTS.md" = { source = "~/.dotfiles/.claude-personal/CLAUDE.md" }
 "~/.gemini/AGENTS.md" = { source = "~/.dotfiles/.claude-personal/CLAUDE.md" }
+# Both also load skills from ~/.agents/skills, where Orca installs its own.
+"~/.agents/skills/cross-review" = { source = "~/.dotfiles/.claude-personal/skills/cross-review" }
 
 # Stale links on machines set up before these files were removed.
 "~/Brewfile" = { mode = "absent" }
