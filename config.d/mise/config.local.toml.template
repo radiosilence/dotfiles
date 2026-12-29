@@ -7,7 +7,7 @@
 
 include = [
   "roles/core.toml",
-  # "roles/ai.toml",         # claude
+  # "roles/ai.toml",         # claude, antigravity cli
   # "roles/audio-hw.toml",   # focusrite control
   # "roles/browsers.toml",   # zen, dia, helium, browser-schedule
   # "roles/dev.toml",        # zed, fork, lens, postgres; rust, deno, bun, pnpm, LSPs
