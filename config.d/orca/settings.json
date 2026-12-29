@@ -1,0 +1,29 @@
+{
+  // Preferences Orca keeps outside its database. A missing line is Orca's default,
+  // and changes made in Settings are written back here.
+  "appearance.theme": "dark",
+  "appearance.fontFamily": "Geist",
+
+  "terminal.fontFamily": "Geist Mono",
+  "terminal.fontSize": 14,
+  "terminal.fontWeight": 400,
+  "terminal.lineHeight": 1,
+  "terminal.ligatures": "off",
+  "terminal.paddingX": 14,
+  "terminal.paddingY": 12,
+  "terminal.scrollSpeed": 1,
+  "terminal.minimumContrastRatio": 1,
+  // From the plugin in github.com/radiosilence/monokoan-themes.
+  "terminal.darkTheme": "plugin:radiosilence.monokoan/monokoan",
+  "terminal.lightTheme": "plugin:radiosilence.monokoan/monokoan-light",
+  "terminal.darkDividerColor": "#404040",
+  "terminal.lightDividerColor": "#dcdcdc",
+  "terminal.dividerThickness": 1,
+
+  // Sessions run in the shell, where mise sets CLAUDE_CONFIG_DIR per directory.
+  "agents.defaultAgent": "claude",
+  "agents.openAs": "terminal",
+
+  // ctrl-tab steps through tabs in the order they are drawn, as in Herdr.
+  "tab.switchOrder": "position",
+}
