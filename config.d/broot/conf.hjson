@@ -204,7 +204,10 @@ content_search_max_file_size: 10MB
 # This makes it possible to use shortcuts like 'space-n', 
 # 'ctrl-alt-a-b', 'shift-space', etc.
 #
-enable_kitty_keyboard: true
+# With it on, broot waits for key releases, and drops presses in
+# a terminal that does not send them. No key in verbs.hjson needs it.
+#
+enable_kitty_keyboard: false
 
 ###############################################################
 # lines around matching line in filtered preview

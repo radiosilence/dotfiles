@@ -6,6 +6,9 @@ What changed and why, newest first, in a sentence or two each. The pull requests
 
 ### December
 
+- **New terminals start without errors from broot.** Its message about the install state was cached with the `br` function and run as shell code. Delete `~/.cache/zsh/init/broot-*` to clear a cache that has it.
+- **broot acts on every key press.** With its Kitty keyboard option on, it waits for key releases, so in a terminal that does not send them only every third press of Down worked.
+- **The `photo` role no longer installs Fujifilm Tether App.** `mise bootstrap` does not uninstall it from a machine that has it.
 - **Every terminal application that takes a theme uses Monokoan**: Helix, k9s, btop, bat, delta, broot, lsd, fd, fzf, zsh-patina, lig, glow, gh, Claude Code and Codex. Most had a different Monokai or fixed colours of their own.
 - **The Monokoan themes come from one commit of [monokoan-themes](https://github.com/radiosilence/monokoan-themes)**, named in `mise.toml`, and `hk check` fails when a copy differs. They were copied by hand, so nothing said which version they were or whether one had been edited.
 - **The push-before-test hook judges the checkout a check runs in.** It refuses a slow check while that checkout has commits on no remote, and reads the command as the shell does. It used to refuse branches that were already pushed and commands that only mentioned a check, miss forms such as `mise r test`, and send every check to the background. Only a real push of the same checkout excuses a check after it.
