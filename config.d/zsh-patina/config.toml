@@ -1,0 +1,3 @@
+# `zsh-patina restart` after a change here or to the theme.
+[highlighting]
+theme = "file:~/.config/zsh-patina/monokoan.toml"

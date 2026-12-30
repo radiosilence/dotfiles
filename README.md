@@ -52,11 +52,18 @@ The reasons are in comments beside what they explain. [CHANGELOG.md](CHANGELOG.m
 | `kill-port <port>`                   | Stop whatever is listening on a TCP port                             |
 | `prune [path]...`                    | Delete directories under 3 MB, after listing them                    |
 | `clean-dls [path]...`                | Delete release clutter (nfo, sfv, images, samples), after listing it |
+| `mise run monokoan`                  | Copy the Monokoan themes from monokoan-themes, in this repository    |
 | `mise run xcode:reset`               | Remove the Xcode command line tools so macOS installs them again     |
 | `take <dir>`, `taketmp`              | Create a directory, or a temporary one, and go to it                 |
 | `kubectx <context>`, `kubens <name>` | Switch context, or the context's namespace                           |
 
 `kill-port`, `prune` and `clean-dls` take `--dry-run`. The git aliases are in `config.d/zsh/conf.d/git.zsh`.
+
+## Theme
+
+Everything that takes a theme uses Monokoan, from [monokoan-themes](https://github.com/radiosilence/monokoan-themes). The files here are copies of the commit named in `mise.toml`, and `hk check` fails when one differs. To change a colour, change it there, name the new commit in `mise.toml`, then run `mise install` and `mise run monokoan`. What draws only with the terminal's sixteen colours, such as starship and ripgrep, gets Monokoan from Ghostty.
+
+bat and broot follow the terminal between dark and light. The others stay dark.
 
 ## Completion
 

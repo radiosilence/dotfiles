@@ -3,3 +3,5 @@ arbitre = "latest"
 hk = "latest"
 shellcheck = "latest"
 shfmt = "latest"
+# The commit that `mise run monokoan` copies the Monokoan themes from.
+"http:monokoan-themes" = { version = "7edbbf334593387ffd54af2111cd1bee7ba7ea62", url = "https://github.com/radiosilence/monokoan-themes/archive/{{ version }}.tar.gz", strip_components = 1 }

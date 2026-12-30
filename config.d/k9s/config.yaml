@@ -13,5 +13,5 @@ k9s:
     noIcons: false
     # Toggles reactive UI. This option provide for watching on disk artifacts changes and update the UI live  Defaults to false.
     reactive: false
-    # Uses in_the_navy skin located in your $XDG_CONFIG_HOME/skins/in_the_navy.yaml
-    skin: monokai # => All clusters will use this skin unless otherwise specified
+    # A file in skins, without its extension
+    skin: monokoan # => All clusters will use this skin unless otherwise specified

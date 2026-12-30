@@ -10,12 +10,17 @@ steps {
   // The maintained fork of actionlint, which the base still runs.
   ["actionlint"] = Builtins.arbitre
   ["shfmt"] {
-    glob = List("**/*.{sh,bash}", "setup-linux", "config.d/mise/tasks/**")
+    glob = List("**/*.{sh,bash}", "setup-linux", "config.d/mise/tasks/**", "mise-tasks/**")
     check = "shfmt -d -s -i 2 {{files}}"
     fix = "shfmt -w -s -i 2 {{files}}"
   }
   ["zsh-syntax"] {
     glob = List(".zshrc", "setup-macos", "**/*.zsh")
     check = "for f in {{files}}; do zsh -n $f || exit 1; done"
+  }
+  // The applications read the themes through links, so the copies are
+  // committed. There is no fix, because it would discard an edit made to one.
+  ["monokoan"] {
+    check = "mise run --quiet monokoan --check"
   }
 }

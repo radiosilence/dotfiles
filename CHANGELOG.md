@@ -6,6 +6,8 @@ What changed and why, newest first, in a sentence or two each. The pull requests
 
 ### December
 
+- **Every terminal application that takes a theme uses Monokoan**: Helix, k9s, btop, bat, delta, broot, lsd, fd, fzf, zsh-patina, lig, glow, gh, Claude Code and Codex. Most had a different Monokai or fixed colours of their own.
+- **The Monokoan themes come from one commit of [monokoan-themes](https://github.com/radiosilence/monokoan-themes)**, named in `mise.toml`, and `hk check` fails when a copy differs. They were copied by hand, so nothing said which version they were or whether one had been edited.
 - **The push-before-test hook judges the checkout a check runs in.** It refuses a slow check while that checkout has commits on no remote, and reads the command as the shell does. It used to refuse branches that were already pushed and commands that only mentioned a check, miss forms such as `mise r test`, and send every check to the background. Only a real push of the same checkout excuses a check after it.
 - **The `cross-review` skill has another model review a change**, fixes what it finds and merges it, so that asking for a review or an automerge means the same in Claude Code, Codex and Antigravity.
 - **A push no longer starts the checks locally.** Each push to a branch started a full run, and several at once overloaded the laptop. The checks are left to CI.

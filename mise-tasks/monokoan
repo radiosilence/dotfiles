@@ -1,0 +1,55 @@
+#!/usr/bin/env bash
+#MISE description="Copy the Monokoan themes from the commit of monokoan-themes pinned in mise.toml"
+#USAGE flag "--check" help="Fail if a copy differs from that commit, and change nothing"
+set -euo pipefail
+
+from=$(mise where http:monokoan-themes)
+to=$MISE_PROJECT_ROOT
+if [ "${usage_check:-false}" = true ]; then
+  to=$(mktemp -d)
+  trap 'rm -rf "$to"' EXIT
+fi
+
+# Files, then the directory or file here that they are copied to.
+copy() {
+  local target=$to/${*: -1}
+  case $target in
+  */) mkdir -p "$target" ;;
+  *) mkdir -p "$(dirname "$target")" ;;
+  esac
+  (cd "$from" && cp "${@:1:$#-1}" "$target")
+}
+
+copy themes/monokoan.json config.d/zed/themes/
+copy ghostty/Monokoan ghostty/Monokoan\ Light config.d/ghostty/themes/
+copy herdr/monokoan{,-light}.json config.d/herdr-app/themes/
+copy helix/monokoan{,-light}.toml config.d/helix/themes/
+copy k9s/monokoan{,-light}.yaml config.d/k9s/skins/
+copy btop/monokoan{,-light}.theme config.d/btop/themes/
+copy textmate/monokoan{,-light}.tmTheme config.d/bat/themes/
+copy broot/monokoan{,-light}.hjson textmate/monokoan{,-light}.tmTheme config.d/broot/skins/
+copy delta/monokoan.gitconfig git.d/
+copy claude-code/monokoan.json .claude-personal/themes/
+copy lsd/monokoan.yaml config.d/lsd/colors.yaml
+copy zsh-patina/monokoan.toml config.d/zsh-patina/
+# The shell's files are in its own directory, so they exist wherever it runs.
+copy ls-colors/monokoan.sh config.d/zsh/conf.d/15-ls-colors.zsh
+copy fzf/monokoan.opts config.d/zsh/monokoan/fzf.opts
+copy glamour/monokoan.json config.d/zsh/monokoan/glamour.json
+
+# lig reads its colours from its configuration, where they are the last table.
+mkdir -p "$to/config.d/lig"
+lig=$(sed '/^\[colors\]$/,$d' "$MISE_PROJECT_ROOT/config.d/lig/config.toml")
+{
+  printf '%s\n\n' "$lig"
+  cat "$from/lig/monokoan.toml"
+} >"$to/config.d/lig/config.toml"
+
+[ "$to" = "$MISE_PROJECT_ROOT" ] && exit
+cd "$to"
+status=0
+while IFS= read -r file; do
+  diff -u "$MISE_PROJECT_ROOT/$file" "$file" || status=1
+done < <(find . -type f)
+[ $status = 0 ] || echo 'Change the colours in monokoan-themes, then its commit in mise.toml, then run: mise run monokoan' >&2
+exit $status

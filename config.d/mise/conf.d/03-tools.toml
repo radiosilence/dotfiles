@@ -2,7 +2,9 @@
 # these. The rest are in the roles that ../config.local.toml includes.
 [tools]
 aube = "latest" # Rust-built JS pkg manager (reads/writes pnpm-lock.yaml + package-lock.json)
-bat = "latest" # Cat with wings
+# bat refuses a cache that another version built, and its themes are in there.
+# It takes `cache` for a path where one exists, so this runs in its own directory.
+bat = { version = "latest", postinstall = 'cd "$MISE_TOOL_INSTALL_PATH" && bat cache --build' } # Cat with wings
 broot = "latest" # Directory navigation
 delta = "latest" # Better git diffs
 dust = "latest"
