@@ -28,6 +28,8 @@ By default a machine gets nothing of the owner's agents: Claude Code, Codex, Ant
 - installs 1Password, and
 - on a Mac, turns on the [encrypted backup](#agent-backup) of the agents' chats and memory. A new Mac restores them in the same run.
 
+`setup-macos` waits for 1Password's SSH agent and command line tool there. Press `s` to go on without them. To catch up, enable both in 1Password's settings and run `upd` before you open an agent, or `mise run agent-backup:restore` after that.
+
 `mise run personal --off` takes the mark away, and the next `upd` removes the links and the nightly job. It deletes no data and no file that is not a link of this repository. Claude Code then starts in `~/.claude`; what it has in `~/.claude-personal` is in use again once the mark is back. If an agent wrote a file of its own in the place of a link meanwhile, `upd` stops and names it, and `upd --force-dotfiles` replaces it and keeps a backup in `~/.local/state/mise`.
 
 A machine that was set up before the links depended on this keeps them and its profile, and `upd` asks for a decision until one of the two commands is run.
@@ -60,7 +62,7 @@ hostname = "box.example.com"
 user = "me"
 ```
 
-**A work machine has an email address, a key and hosts of its own**; do not copy them from a personal one. Without an address git refuses to commit, instead of making one up from the names of the account and the machine. Without a key commits are not signed. A key that is not in 1Password also needs `gpg.ssh.program = "ssh-keygen"` under `[bootstrap.settings.git]`.
+**A work machine has an email address, a key and hosts of its own**; do not copy them from a personal one. Without an address git refuses to commit on any machine, headless Linux included, instead of making one up from the names of the account and the machine. `upd` prints the lines to add. Without a key commits are not signed. A key that is not in 1Password also needs `gpg.ssh.program = "ssh-keygen"` under `[bootstrap.settings.git]`.
 
 The owner's own machines share these entries, so copy them from another of those. `ssh-add -L` prints the key once 1Password's agent is on.
 
@@ -72,7 +74,7 @@ mise stops with an error if it is older than `min_version` in `conf.d/01-setting
 
 A machine set up before these entries existed keeps working without them. Once it has them and `upd` has run, take out what they replace:
 
-- In `~/.ssh/config`, a `Host *` block outside the marked region that has only 1Password's `IdentityAgent`, which `ssh.d/1password.conf` sets where that agent runs, and any host that is now in the marked region.
+- In `~/.ssh/config`, a `Host *` block outside the marked region that has only 1Password's `IdentityAgent`, which is in a block of its own at the end, and any host that is now in the marked region.
 - In `/opt/homebrew/etc/ssh/ssh_config`, the `Include /etc/ssh/ssh_config` outside the marked block.
 - In `~/.gitconfig`, `git config --global --unset tag.gpgsign` and `git config --global --unset gpg.ssh.allowedSignersFile`, which `git.d/sign.conf` sets. On Linux, `git config --global --unset commit.gpgsign` if it is `false`.
 

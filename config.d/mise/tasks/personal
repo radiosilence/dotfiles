@@ -9,7 +9,7 @@ set -euo pipefail
 source ~/.dotfiles/config.d/agent-backup/lists.sh
 cfg=~/.dotfiles/config.d/mise/config.local.toml
 role=roles/personal-machine.toml
-[ -e "$cfg" ] || cp "$cfg.template" "$cfg"
+~/.dotfiles/config.d/mise/steps/local-config.sh
 
 if [ "${usage_off:-false}" = true ]; then
   mise config set -f "$cfg" --remove include "$role"

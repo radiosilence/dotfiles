@@ -15,6 +15,12 @@ chgrp "$(id -g)" "$tmp"
 # The post-dotfiles hook must not reach the Orca that is running.
 mkdir "$tmp/bin"
 ln -s "$(command -v false)" "$tmp/bin/orca"
+# Nothing here may ask the person at this machine for anything. mise tries whether sudo
+# works without a password, which asks for none.
+for name in sudo op; do
+  printf '#!/bin/sh\n[ "$1" = -n ] || echo "%s $*" >>"%s"\nexit 1\n' "$name" "$tmp/asked" >"$tmp/bin/$name"
+  chmod +x "$tmp/bin/$name"
+done
 ln -s "$(mise which mise 2>/dev/null || command -v mise)" "$tmp/bin/mise"
 ln -s "$(mise which jq 2>/dev/null || command -v jq)" "$tmp/bin/jq"
 
@@ -70,7 +76,7 @@ EOF
 }
 
 check() {
-  local home=$tmp/$1 signing=true agent
+  local home=$tmp/$1 signing=true
   [ "$os" = Darwin ] || signing=false
   is "$1: email" "$(git_setting "$1" user.email)" me@example.com
   is "$1: key" "$(git_setting "$1" user.signingkey)" "$2"
@@ -81,16 +87,8 @@ check() {
   is "$1: signer" "$(grep -cxF "me@example.com $2" "$home/.config/git/allowed_signers")" 1
   is "$1: host name" "$(ssh_setting "$1" box hostname)" box.example.com
   is "$1: host user" "$(ssh_setting "$1" box user)" me
-  # Only where 1Password's agent runs. The path of a socket is short, and ssh only
-  # looks at it, so the directory has the name and the socket is a link.
+  # Only the role sets an agent for every host, and only on a Mac.
   is "$1: no agent" "$(ssh_setting "$1" other.example.com identityagent)" ''
-  agent="$home/Library/Group Containers/2BUA8C4S2C.com.1password/t"
-  mkdir -p "$agent"
-  python3 -c 'import socket, sys; socket.socket(socket.AF_UNIX).bind(sys.argv[1])' "$tmp/$1.sock"
-  ln -sf "$tmp/$1.sock" "$agent/agent.sock"
-  agent=$(ssh_setting "$1" other.example.com identityagent)
-  is "$1: agent" "${agent##*/}" agent.sock
-  rm "$tmp/$1.sock" "$home/Library/Group Containers/2BUA8C4S2C.com.1password/t/agent.sock"
   is "$1: Include above the region" "$(grep -E '^Include .*ssh\.d|^# >>> mise:ssh' "$home/.ssh/config" | cut -c1-9 | tr '\n' ' ')" 'Include ~ # >>> mis '
   is "$1: mode of ~/.ssh/config" "$(find "$home/.ssh/config" -perm 600)" "$home/.ssh/config"
   is "$1: lig" "$(grep -cE '^(\[colors\]|height = 20)$' "$home/.dotfiles/config.d/lig/config.toml")" 2
@@ -104,11 +102,17 @@ agent_links() {
     [ ! -d "$dir" ] || find "$dir" -type l -exec sh -c 'for l; do echo "$l $(readlink "$l")"; done' _ {} +
   done | sort)
 }
+# The agents of a host without one, and of one with its own above and in the region.
+ssh_agents() { for host in other.example.com above.example.com inside.example.com; do
+  printf '%s ' "$(ssh_setting "$1" "$host" identityagent | sed 's|.*/||')"
+done; }
 claude_dir() { in_home "$1" mise env --json 2>/dev/null | jq -r '.CLAUDE_CONFIG_DIR // "" | sub(".*/"; "")'; }
 # What `upd` does for this: the links, then the steps of the bootstrap task.
 upd() {
+  in_home "$1" "$tmp/$1/.dotfiles/config.d/mise/steps/ssh-agent.sh"
   bootstrap "$1"
   in_home "$1" "$tmp/$1/.dotfiles/config.d/mise/steps/git-identity.sh" >"$tmp/$1.steps" 2>&1
+  in_home "$1" "$tmp/$1/.dotfiles/config.d/mise/steps/ssh-agent.sh" >>"$tmp/$1.steps" 2>&1
   in_home "$1" "$tmp/$1/.dotfiles/config.d/mise/steps/owner-files.sh" >>"$tmp/$1.steps" 2>&1 || {
     cat "$tmp/$1.steps"; exit 1
   }
@@ -212,6 +216,8 @@ before=$!
   is 'no role: CLAUDE_CONFIG_DIR' "$(claude_dir owner)" ''
   is 'no role: output' "$(grep "owner's" "$tmp/owner.steps" || true)$(grep 'claude-work' "$tmp/owner.log" || true)" ''
   is 'no role: said once' "$(grep -c 'no email address' "$tmp/owner.steps")" 1
+  is 'no role: lines to add' "$(grep -c '^    email = "me@example.com"$' "$tmp/owner.steps")" 1
+  is 'no role: ssh' "$(ssh_agents owner)" '   '
 
   git init -q "$home/repo"
   commit() { (cd "$home/repo" && env -i HOME="$home" PATH="$tmp/bin:/usr/bin:/bin" HK=0 git commit -q --allow-empty -m x 2>&1); }
@@ -219,6 +225,12 @@ before=$!
   printf '[bootstrap.settings.git.user]\nname = "Someone"\nemail = "me@example.com"\n' >>"$home/.dotfiles/config.d/mise/config.local.toml"
   upd owner
   is 'no key: commit' "$(commit)$(git -C "$home/repo" log --format='%an %ae %G?')" 'Someone me@example.com N'
+
+  printf '%s\n' '[bootstrap.ssh.config."inside.example.com"]' 'identity_agent = "~/inside.sock"' >>"$home/.dotfiles/config.d/mise/config.local.toml"
+  printf 'Host above.example.com\n  IdentityAgent ~/above.sock\n' | cat - "$home/.ssh/config" >"$tmp/owner.ssh"
+  cp "$tmp/owner.ssh" "$home/.ssh/config"
+  every=
+  [ "$os" != Darwin ] || every=agent.sock
 
   personal owner false
   # A machine that has only just been marked.
@@ -230,6 +242,9 @@ before=$!
   agent_links owner >"$tmp/owner.links"
   is 'role: links' "$(cut -d ' ' -f 1 "$tmp/owner.links" | grep -v '/themes/' | tr '\n' ' ')" '.agents/skills/cross-review .claude-personal/CLAUDE.md .claude-personal/hooks/op-service-account.sh .claude-personal/hooks/push-before-test.sh .claude-personal/hooks/reminders.sh .claude-personal/hooks/worktree-create.sh .claude-personal/hooks/worktree-remove.sh .claude-personal/settings.json .claude-personal/skills .claude-personal/statusline.sh .codex/AGENTS.md .gemini/AGENTS.md .orca/keybindings.json .orca/settings.json workspace/radiosilence/CLAUDE.md '
   is 'role: themes' "$(grep -cE '^\.(codex|claude-personal)/themes/' "$tmp/owner.links" | sed 's/^[1-9].*/some/')" some
+  is 'role: mode of ~/.ssh/config' "$(find "$home/.ssh/config" -perm 600)" "$home/.ssh/config"
+  is 'role: ssh' "$(ssh_agents owner)" "$every above.sock inside.sock "
+  cp "$home/.ssh/config" "$tmp/owner.ssh"
   is 'role: dead links' "$(dead_links owner)" ''
   is 'role: rules' "$(cmp "$home/.claude-personal/rules/react.md" "$home/.dotfiles/.claude-personal/rules/react.md" && echo same)" same
   is "role: Codex's theme" "$(grep -c 'monokōan' "$home/.codex/config.toml")" 1
@@ -241,7 +256,19 @@ before=$!
   upd owner
   is 'before the role: links' "$(agent_links owner)" "$(<"$tmp/owner.links")"
   is 'before the role: CLAUDE_CONFIG_DIR' "$(claude_dir owner)" .claude-personal
+  is 'before the role: ssh' "$(ssh_agents owner)" "$every above.sock inside.sock "
+  upd owner
+  is 'before the role, again: ssh' "$(ssh_agents owner) $(grep -c '^Host \*$' "$home/.ssh/config" || true)" "$every above.sock inside.sock  $([ -z "$every" ] && echo 0 || echo 1)"
   is 'before the role: said' "$(grep -c 'is not marked' "$tmp/owner.steps")" 1
+
+  # As mise wrote it before: in its region, which it leaves there if it has no host.
+  if [ "$os" = Darwin ]; then
+    cp "$home/.ssh/config" "$tmp/owner.now"
+    printf '%s\n' '# >>> mise:ssh >>> managed by mise' 'Host *' '  IdentityAgent "~/Library/Group Containers/2BUA8C4S2C.com.1password/t/agent.sock"' '# <<< mise:ssh <<<' >"$home/.ssh/config"
+    in_home owner "$home/.dotfiles/config.d/mise/steps/ssh-agent.sh"
+    is 'older region: ssh' "$(ssh_agents owner) $(grep -c '^Host \*$' "$home/.ssh/config")" 'agent.sock agent.sock agent.sock  1'
+    cp "$tmp/owner.now" "$home/.ssh/config"
+  fi
 
   # Off, with a file and a link of the machine's own in the places of two links.
   cp "$tmp/owner.toml" "$home/.dotfiles/config.d/mise/config.local.toml"
@@ -252,13 +279,14 @@ before=$!
   ln -s ../elsewhere "$home/.orca/keybindings.json"
   upd owner
   is 'off: links' "$(agent_links owner)" '.orca/keybindings.json ../elsewhere'
+  is 'off: ssh' "$(ssh_agents owner)" ' above.sock inside.sock '
   is 'off: own file' "$(cat "$home/.orca/settings.json")" own
   is 'off: chat' "$(cat "$home/.claude-personal/projects/-work/chat.jsonl")" chat
   is 'off: rules' "$(find "$home/.claude-personal" -name react.md)" ''
   is "off: Codex's configuration" "$(grep -c 'model = "m"' "$home/.codex/config.toml") $(grep -c 'monokōan' "$home/.codex/config.toml" || true)" '1 0'
   is 'off: CLAUDE_CONFIG_DIR' "$(claude_dir owner)" ''
   upd owner
-  is 'off, again: nothing is said' "$(<"$tmp/owner.steps")" "$(grep 'signing key' "$tmp/owner.steps" || true)"
+  is 'off, again: nothing is said' "$(grep -c "owner's" "$tmp/owner.steps" || true)" 0
 
   # On again: a file in the place of a link stops it, and is not replaced.
   personal owner false
@@ -266,6 +294,7 @@ before=$!
   is 'on: own file' "$(cat "$home/.orca/settings.json")" own
   rm "$home/.orca/settings.json" "$home/.orca/keybindings.json"
   upd owner
+  is 'on again: ssh' "$(<"$home/.ssh/config")" "$(<"$tmp/owner.ssh")"
   is 'on again: links' "$(agent_links owner)" "$(<"$tmp/owner.links")"
 
   exit $status
@@ -275,5 +304,6 @@ owner=$!
 wait $new || status=1
 wait $before || status=1
 wait $owner || status=1
+is 'sudo or op was called' "$(cat "$tmp/asked" 2>/dev/null || true)" ''
 [ $status = 0 ] && echo 'machine configuration: ok'
 exit $status

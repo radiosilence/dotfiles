@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # Takes the links to the owner's agent files away once a machine no longer has the role
 # personal-machine. mise makes them, but leaves the links of a group that is no longer
-# selected. Nothing else is touched: no file, no chat, no link to anywhere else.
+# selected. No chat, no file and no link to anywhere else is touched.
 set -euo pipefail
 dotfiles=~/.dotfiles
 # There once the role was applied, or `mise run personal --off` was run.

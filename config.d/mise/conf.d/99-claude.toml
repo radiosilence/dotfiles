@@ -2,4 +2,4 @@
 # set up before the role existed, for as long as the owner's files are linked there:
 # otherwise Claude Code would start in ~/.claude, without its chats and login.
 [env]
-_.file = '{% if env.HOME ~ "/.claude-personal/CLAUDE.md" is exists %}~/.dotfiles/config.d/mise/claude-personal.env{% else %}~/.dotfiles/config.d/mise/none.env{% endif %}'
+_.file = '{% if env.HOME ~ "/.claude-personal/CLAUDE.md" is exists %}~/.dotfiles/config.d/mise/claude-personal.env{% else %}~/.dotfiles/config.d/mise/no-claude-profile.env{% endif %}'

@@ -187,6 +187,10 @@ os = "macos"
 "~/.config/herdr-app/themes/monokoan.json" = { state = "absent" }
 "~/.config/herdr-app/themes/monokoan-light.json" = { state = "absent" }
 
+[bootstrap.hooks.pre-packages]
+description = "Use 1Password's SSH agent on the owner's Macs"
+run = "~/.dotfiles/config.d/mise/steps/ssh-agent.sh"
+
 # Homebrew asks before upgrading unless HOMEBREW_NO_ASK is set. Plain --greedy
 # would add `version :latest` casks, which `brew upgrade` reinstalls on every run
 # once their download changes: only `brew install` records the new checksum.

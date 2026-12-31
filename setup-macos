@@ -96,18 +96,26 @@ print -P "  ${OK} gh authed"
 # ---------------------------------------------------------------------------
 # 6. On the owner's Mac, block until 1Password's SSH agent and CLI are on. Git
 #    signing and the SSH remote depend on the first, and the restore of the
-#    agents' data on the second. Listing the accounts raises no prompt.
+#    agents' data on the second. A person can also go on without them. Listing the accounts raises no prompt.
 # ---------------------------------------------------------------------------
 sock="$HOME/Library/Group Containers/2BUA8C4S2C.com.1password/t/agent.sock"
+without_op=false
 op_ready() { [[ -S "$sock" && "$(op account list --format json 2>/dev/null)" == *{* ]]; }
 if $own; then
   if ! op_ready; then
     print -P "  ${WARN} open 1Password → Settings → Developer, then enable:"
     print -P "         • ${BOLD}SSH Agent${RESET}"
     print -P "         • ${BOLD}Connect with 1Password CLI${RESET}"
-    until op_ready; do sleep 1; done
+    print -P "         Or press ${BOLD}s${RESET} to go on without 1Password. The agents' data is then not restored now."
+    key=
+    until op_ready || [[ $key == [sS] ]]; do read -s -t 1 -k 1 key </dev/tty || true; done
   fi
-  print -P "  ${OK} 1password agent and cli ready"
+  if op_ready; then
+    print -P "  ${OK} 1password agent and cli ready"
+  else
+    without_op=true
+    print -P "  ${WARN} going on without 1Password"
+  fi
 fi
 
 # ---------------------------------------------------------------------------
@@ -132,3 +140,8 @@ fi
 print -P "\n  ${OK} done. Enable this machine's roles and enter ${identity} in"
 print -P "     ${BOLD}~/.config/mise/config.local.toml${RESET}. Then run ${BOLD}upd${RESET} in a new terminal, which also"
 print -P "     installs the App Store apps."
+if $without_op; then
+  print -P "\n  ${WARN} The agents' chats and memory are not restored, and commits cannot be signed yet. Before"
+  print -P "     you open Claude Code, Codex or Orca, enable 1Password's SSH Agent and CLI as above and run"
+  print -P "     ${BOLD}upd${RESET}, which restores them. After one of them was opened: ${BOLD}mise run agent-backup:restore${RESET}."
+fi
