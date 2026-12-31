@@ -6,6 +6,7 @@ What changed and why, newest first, in a sentence or two each. The pull requests
 
 ### December
 
+- **The Monokai Pro themes are gone** from Ghostty and Herdr, and Zed no longer installs Zedokai. monokōan replaced them.
 - **The theme is written monokōan**, in lower case and with its macron, where a person reads it. Ghostty, Herdr, Helix, btop, bat and Codex show a theme's file name, so their files and settings have it too. Identifiers stay `monokoan`. `upd` removes the links under the former names.
 - **`mise run monokoan` updates the theme by itself.** It moves the pin to the newest commit, replaces the copies, deletes those with a former name and applies the result. The commit had to be looked up and written by hand, and Orca's plugin was never updated, because Orca keeps to the commit it installed.
 - **SSH prefers post-quantum algorithms, and follows OpenSSH's defaults.** `harden.conf` removes what is weak instead of listing what is allowed. The lists had gone out of date and left out ML-KEM, ML-DSA and P-384. A server that offers only finite-field Diffie-Hellman now needs its own `KexAlgorithms` in `~/.ssh/config`.
