@@ -44,7 +44,8 @@ one_at_a_time() {
   if [ -x /usr/bin/lockf ]; then
     exec /usr/bin/lockf -k "$state/lock" "$0" "$@"
   fi
-  exec flock "$state/lock" "$0" "$@"
+  # In the same process, or it would end at Ctrl-C before the task has cleaned up.
+  exec flock --no-fork "$state/lock" "$0" "$@"
 }
 
 # What was moved by a removal that was killed is neither lost nor in its place.
