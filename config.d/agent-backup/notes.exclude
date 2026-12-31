@@ -1,0 +1,8 @@
+# Database dumps in a bot's directory.
+*.dump
+*.sql
+*.sql.gz
+.DS_Store
+# Of the projects, only the memory: the chats are in their own snapshots.
+.claude-personal/projects/*/*
+!.claude-personal/projects/*/memory

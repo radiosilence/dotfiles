@@ -1,0 +1,133 @@
+#!/usr/bin/env bash
+#MISE description="Bring back the agents' data this machine lacks, or has older, from the backup"
+#MISE raw=true
+#USAGE flag "--new-machine" help="Only if this machine has no agent data yet"
+#USAGE flag "--replace-databases" help="Put the databases of this machine aside and restore the backup's"
+#USAGE arg "[snapshot]" help="A snapshot's ID, instead of the newest that holds data"
+# Backs up what is here first. It deletes nothing, and replaces a file only with a
+# newer one. A database is restored only where there is none, unless told otherwise.
+# Everything is restored beside the home and then moved, so that a stop leaves no
+# half a file, which would pass for the newest.
+set -euo pipefail
+# shellcheck source=config.d/agent-backup/lib.sh
+source ~/.dotfiles/config.d/agent-backup/lib.sh
+one_at_a_time "$@"
+
+if [ "${usage_new_machine:-false}" = true ] && [ -n "$(agent_data)" ]; then
+  die "this machine has agent data already, so nothing was restored by itself. To add the backup's: mise run agent-backup:restore"
+fi
+
+connected || connect
+use_repository
+snapshots=$(restic snapshots --json)
+
+left=()
+advice="mise run agent-backup:restore"
+[ "${usage_replace_databases:-false}" != true ] || advice+=" --replace-databases"
+blocked=false
+
+# Chosen before the backup below adds one. A set's newest snapshot may be of a
+# machine that has little, so the newest with a tenth of the most data goes first.
+if [ -n "${usage_snapshot:-}" ]; then
+  chosen=$usage_snapshot
+  restic cat snapshot "$chosen" >/dev/null || die "nothing was restored, because there is no snapshot $chosen"
+else
+  chosen=$(for set in "${sets[@]}"; do
+    jq -r --arg set "$set" '
+      def bytes: .summary.total_bytes_processed // 0;
+      map(select(.tags // [] | index($set) and (index("incomplete") | not)))
+      | (map(select(.tags | index("before-restore") | not)) | if length > 0 then . else empty end) // .
+      | select(length > 0)
+      | (map(bytes) | max) as $most
+      | [(map(select(bytes * 10 >= $most)) | max_by(.time)), max_by(.time)]
+      | unique_by(.id) | sort_by(.time)[].id' <<<"$snapshots"
+  done)
+  while IFS= read -r set; do
+    [ -z "$set" ] || left+=("$set: every snapshot lacks some. To restore the newest: mise run agent-backup:restore $(
+      jq -r --arg set "$set" 'map(select(.tags // [] | index($set))) | max_by(.time).short_id' <<<"$snapshots"
+    )")
+  done < <(jq -r --args '. as $all | $ARGS.positional[] | . as $set
+    | select($all | map(.tags // [] | select(index($set))) | length > 0 and all(index("incomplete")))' "${sets[@]}" <<<"$snapshots")
+fi
+
+if [ -n "$chosen" ]; then
+  # shellcheck disable=SC2086 # a list of IDs
+  needed=$(restic snapshots --json $chosen | jq 'map(.summary.total_bytes_processed // 0) | add + 1e9')
+  free=$(($(df -Pk ~ | awk 'NR == 2 { print $4 }') * 1024))
+  say "this needs up to $(gigabytes "$needed") GB of free space, and $(gigabytes "$free") GB is free"
+  [ "$(jq -n "$free >= $needed")" = true ] || die "nothing was restored, because there is too little free space"
+fi
+
+# Once a restore has finished here, the databases of this machine are its own. The mark
+# stays when a later one fails, or that one would take them for another machine's.
+own_databases=false
+if [ -e "$state/restored" ]; then
+  own_databases=true
+  rm -f "$state/placed"
+fi
+if [ -n "$chosen" ]; then
+  AGENT_BACKUP_ONLY_ADD=1 "$(dirname "$0")/backup" || die "nothing was restored, because what is here could not be backed up first"
+fi
+
+# Whether a program has a file of this directory open.
+in_use() { [ -d "$1" ] && [ -n "$(lsof -t +d "$1" 2>/dev/null)" ]; }
+
+staging=$state/restoring
+aside=$state/replaced/$(date +%Y-%m-%dT%H%M%SZ)
+trap 'rm -rf "$staging"' EXIT
+for snapshot in $chosen; do
+  rm -rf "$staging"
+  restic restore "$snapshot" --target "$staging"
+
+  while IFS= read -r database; do
+    [ -n "$database" ] || continue
+    case $database in
+    .codex/*) application=Codex directory=~/.codex ;;
+    *) application=Orca directory=~/"Library/Application Support/orca" ;;
+    esac
+    copy=$staging/$stage/$database
+    # A write-ahead log without its database would be applied to the restored one.
+    if [ -e ~/"$database" ] || [ -e ~/"$database-wal" ] || [ -e ~/"$database-journal" ]; then
+      if grep -qxF "$database" "$state/placed" 2>/dev/null || cmp -s "$copy" ~/"$database"; then continue; fi
+      if [ "${usage_replace_databases:-false}" != true ]; then
+        $own_databases && continue
+        left+=("$database: this machine has one, perhaps empty")
+        advice="mise run agent-backup:restore --replace-databases"
+        continue
+      fi
+    fi
+    if in_use "$directory"; then
+      left+=("$database: $application is open")
+      continue
+    fi
+    if ! mkdir -p "$(dirname ~/"$database")"; then
+      left+=("$database: its directory could not be made")
+      continue
+    fi
+    for file in "$database" "$database-wal" "$database-shm" "$database-journal"; do
+      [ -e ~/"$file" ] || continue
+      mkdir -p "$aside/$(dirname "$file")"
+      mv ~/"$file" "$aside/$file"
+    done
+    mv "$copy" ~/"$database"
+    printf '%s\n' "$database" >>"$state/placed"
+  done <<<"$(cd "$staging/$stage" 2>/dev/null && find . -type f | cut -c 3-)"
+  rm -rf "${staging:?}/$stage"
+
+  # These chats have no images, so none replaces one that is here, which may have them.
+  if [ -d "$staging/$filtered" ]; then
+    "$lists/put-in-place" "$staging/$filtered" ~ missing || blocked=true
+    rm -rf "${staging:?}/$filtered"
+  fi
+  "$lists/put-in-place" "$staging" ~ newer || blocked=true
+done
+
+[ ! -d "$aside" ] || say "the databases that were here are in $aside"
+if [ "${#left[@]}" -gt 0 ]; then
+  printf 'not restored: %s\n' "${left[@]}" >&2
+  die "the restore is not complete. Close Orca and Codex, then: $advice"
+fi
+$blocked && die "the restore is not complete: see what is named above, then: mise run agent-backup:restore"
+rm -f "$state/placed"
+touch "$state/restored"
+if [ -n "$chosen" ]; then say "restored"; else say "the repository has nothing to restore"; fi

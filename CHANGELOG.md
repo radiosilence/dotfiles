@@ -6,6 +6,7 @@ What changed and why, newest first, in a sentence or two each. The pull requests
 
 ### December
 
+- **On a machine marked with `mise run personal`, the agents' memory, chats and state are backed up every night**, encrypted, to a private R2 bucket, and `upd` restores them on a new Mac. They were only on one machine. Other machines send and restore nothing. The README says what is kept and for how long.
 - **`upd` brings the newest monokōan themes.** The applications read them from a checkout of [monokoan-themes](https://github.com/radiosilence/monokoan-themes) that mise keeps on `main`, so there are no copies here to update, check and commit, and `mise run monokoan` is gone. A theme that is renamed or removed there leaves no link behind.
 - **The git identity, the SSH hosts and 1Password's agent are declared**, in `config.local.toml` where they are private, and `upd` applies them on every run. The bootstrap task appended them once, so a changed value never reached a machine that had the former one, and hosts were only on the machine they were typed on. A new Mac no longer takes its identity from 1Password: copy the entries from another machine. The README says what a machine set up before can take out.
 - **`mise run monokoan` edits no file with `sed`.** mise sets the pin in `mise.toml`, and merges lig's settings and colours, now separate files, into the configuration lig reads.

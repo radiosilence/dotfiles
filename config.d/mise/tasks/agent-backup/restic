@@ -1,0 +1,11 @@
+#!/usr/bin/env bash
+#MISE description="Run restic on the agent backup's repository"
+#MISE raw=true
+#MISE quiet=true
+#MISE raw_args=true
+set -euo pipefail
+# shellcheck source=config.d/agent-backup/lib.sh
+source ~/.dotfiles/config.d/agent-backup/lib.sh
+connected || die "the agent backup is not set up on this machine"
+use_repository
+exec restic "$@"

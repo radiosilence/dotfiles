@@ -1,0 +1,117 @@
+#!/usr/bin/env python3
+"""Keep copies of Claude Code's chats in which each embedded image is a tiny one.
+
+Usage: without-images CACHE PATTERN...
+
+Patterns and the copies' paths are relative to the home. The originals are only
+read. Screenshots are nine tenths of a large chat and do not compress. An image is
+replaced by one of the same type, so that the chat still loads and can be resumed.
+
+A copy has the original's modification time. That is how an unchanged file is
+passed over here, and why a restore does not put a copy in the place of the
+original it was made from.
+"""
+
+import base64
+import glob
+import json
+import os
+import sys
+
+# 16 by 16 pixels of grey.
+TINY = {
+    "image/png": "iVBORw0KGgoAAAANSUhEUgAAABAAAAAQCAAAAAA6mKC9AAAAD0lEQVR42mNoQAMMI1sAAAUMgAHjM1mKAAAAAElFTkSuQmCC",
+    "image/jpeg": "/9j/4AAQSkZJRgABAQAASABIAAD/2wBDAAYGBgYGBgoGBgoOCgoKDhIODg4OEhcSEhISEhccFxcXFxcXHBwcHBwcHBwiIiIiIiInJycnJywsLCwsLCwsLCz/wAALCAAQABABAREA/8QAFAABAAAAAAAAAAAAAAAAAAAAAP/EABQQAQAAAAAAAAAAAAAAAAAAAAD/2gAIAQEAAD8AAP/Z",
+    "image/gif": "R0lGODdhEAAQAIAAAICAgAAAACH5BAQAAAAALAAAAAAQABAAAAIOhI+py+0Po5y02ouzPgUAOw==",
+    "image/webp": "UklGRiQAAABXRUJQVlA4IBgAAABQAQCdASoQABAAAgA0JaQABHQAAORAAAA=",
+}
+# Neither a line nor a value below this can be worth replacing.
+SMALL = 1000
+
+
+def image_type(data):
+    """The type of a string that is the whole of an image in base64, or None."""
+    try:
+        start = base64.b64decode(data[:16], validate=True)
+        if start.startswith(b"\x89PNG\r\n\x1a\n"):
+            found = "image/png"
+        elif start.startswith(b"\xff\xd8\xff"):
+            found = "image/jpeg"
+        elif start.startswith((b"GIF87a", b"GIF89a")):
+            found = "image/gif"
+        elif start.startswith(b"RIFF") and start[8:] == b"WEBP":
+            found = "image/webp"
+        else:
+            return None
+        base64.b64decode(data, validate=True)
+        return found
+    except ValueError:
+        return None
+
+
+def replace_images(node):
+    """Replaces the images in a parsed line, and says whether there were any."""
+    found = False
+    for key, value in node.items() if isinstance(node, dict) else enumerate(node):
+        if isinstance(value, str):
+            kind = image_type(value) if len(value) > SMALL else None
+            if kind:
+                node[key] = TINY[kind]
+                found = True
+        elif isinstance(value, (dict, list)):
+            found = replace_images(value) or found
+    return found
+
+
+def without_images(line):
+    if len(line) < SMALL:
+        return line
+    try:
+        node = json.loads(line)
+        if not isinstance(node, (dict, list)) or not replace_images(node):
+            return line
+        text = json.dumps(node, ensure_ascii=False, separators=(",", ":"))
+        return text.encode() + line[len(line.rstrip(b"\r\n")) :]
+    except UnicodeEncodeError:  # Half of a surrogate pair, which only an escape can hold.
+        return json.dumps(node, separators=(",", ":")).encode() + b"\n"
+    except (ValueError, RecursionError):
+        return line
+
+
+def main(cache, patterns):
+    home = os.path.expanduser("~")
+    kept = set()
+    failed = False
+    for pattern in patterns:
+        for source in glob.iglob(os.path.join(glob.escape(home), pattern)):
+            target = os.path.join(cache, os.path.relpath(source, home))
+            partial = target + ".partial"
+            try:
+                # Read before the content: what is added meanwhile makes the
+                # original newer than its copy.
+                original = os.stat(source)
+                kept.add(target)
+                times = (original.st_atime_ns, original.st_mtime_ns)
+                if os.path.exists(target) and os.stat(target).st_mtime_ns == times[1]:
+                    continue
+                os.makedirs(os.path.dirname(target), exist_ok=True)
+                with open(source, "rb") as lines, open(partial, "wb") as copy:
+                    copy.writelines(map(without_images, lines))
+                os.utime(partial, ns=times)
+                os.replace(partial, target)
+            except FileNotFoundError:
+                continue  # Deleted since it was listed.
+            except OSError as error:
+                print(f"{os.path.relpath(source, home)}: {error}", file=sys.stderr)
+                failed = True
+    # Copies of chats that are gone, which the snapshots have.
+    for directory, _, names in os.walk(cache, topdown=False):
+        for name in names:
+            if os.path.join(directory, name) not in kept:
+                os.unlink(os.path.join(directory, name))
+        if not os.listdir(directory):
+            os.rmdir(directory)
+    return failed
+
+
+sys.exit(main(os.path.abspath(sys.argv[1]), sys.argv[2:]))

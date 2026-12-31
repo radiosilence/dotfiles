@@ -1,0 +1,9 @@
+# Orca's chats and mail, Antigravity's chats, and Codex's index of its sessions.
+.codex/queue_*.sqlite
+.codex/state_*.sqlite
+.codex/thread_history_*.sqlite
+.codex/turn_metadata_*.sqlite
+Library/Application Support/orca/agent-session-domain.db
+Library/Application Support/orca/orchestration.db
+Library/Application Support/orca/agy-sessions/*/conversation_summaries.db
+Library/Application Support/orca/agy-sessions/*/conversations/*.db

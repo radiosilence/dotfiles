@@ -1,0 +1,10 @@
+# Small and irreplaceable: kept for years. A pattern per line, from the home.
+.orca/bots
+.claude-personal/projects
+.claude-personal/history.jsonl
+.codex/memories
+.codex/rules
+.codex/history.jsonl
+.codex/session_index.jsonl
+Library/Application Support/orca/bot-memory-history
+Library/Application Support/orca/orca-profile-index.json

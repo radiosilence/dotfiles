@@ -1,5 +1,6 @@
 [tools]
 arbitre = "latest"
 hk = "latest"
+restic = "latest"
 shellcheck = "latest"
 shfmt = "latest"

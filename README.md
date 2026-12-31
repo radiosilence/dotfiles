@@ -20,6 +20,8 @@ Both stop for the steps that need a person, such as signing in to GitHub, then r
 
 Then choose the machine's roles in `config.d/mise/config.local.toml` and run `upd`.
 
+By default no agent's data leaves the machine, and none is restored to it. On your own machine, never one for work, `mise run personal` turns on the [encrypted backup](#agent-backup) of the agents' chats and memory, and `mise run personal --off` turns it off again without deleting anything.
+
 The `ai` role installs the Antigravity CLI, which needs `agy login` once, or `agy login --no-browser` over SSH.
 
 On Linux, `upd` never needs root: run `mise bootstrap` after declaring an apt package, and `mise run dotfiles:os-upgrade` to upgrade the system. Commits there are unsigned, because the signing key is in 1Password. To sign them, connect with `ssh -A` from a machine that has it, and add to `config.local.toml`, beside the identity below:
@@ -83,11 +85,38 @@ The reasons are in comments beside what they explain. [CHANGELOG.md](CHANGELOG.m
 | `kill-port <port>`                   | Stop whatever is listening on a TCP port                             |
 | `prune [path]...`                    | Delete directories under 3 MB, after listing them                    |
 | `clean-dls [path]...`                | Delete release clutter (nfo, sfv, images, samples), after listing it |
+| `mise run agent-backup:status`       | Show the agent backup's last success, size and snapshots             |
 | `mise run xcode:reset`               | Remove the Xcode command line tools so macOS installs them again     |
 | `take <dir>`, `taketmp`              | Create a directory, or a temporary one, and go to it                 |
 | `kubectx <context>`, `kubens <name>` | Switch context, or the context's namespace                           |
 
 `kill-port`, `prune` and `clean-dls` take `--dry-run`. The git aliases are in `config.d/zsh/conf.d/git.zsh`.
+
+## Agent backup
+
+On a machine marked as personal, launchd backs up every night at 04:15 what the agents know and cannot make again, to a private R2 bucket, encrypted by [restic](https://restic.net): Orca's bots, items, automations and chats, and Claude Code's and Codex's memory, history and main chats. Login tokens, keys, caches, subagents' chats, tool output and `config.local.toml` are left out, and so is `~/.claude-work`. The lists are in `config.d/agent-backup`.
+
+**Codex and Orca keep everything in one place, with nothing that tells work from personal**, and so does Claude Code's personal profile. All of it is backed up, so mark a machine only if that is acceptable.
+
+| Command                                  | What it does                                                                 |
+| ---------------------------------------- | ---------------------------------------------------------------------------- |
+| `mise run agent-backup:setup`            | Connect the first machine, and again after the access key is replaced        |
+| `mise run agent-backup:backup`           | Back up now                                                                  |
+| `mise run agent-backup:restore [id]`     | Bring back what is missing or older here, from the newest snapshot or one ID |
+| `mise run agent-backup:status`           | Show the last success, the size and the snapshots                            |
+| `mise run agent-backup:restic -- <args>` | Run restic on the repository, for `ls`, `find` or `dump`                     |
+
+**On the first Mac**, run `mise run personal`, `mise run agent-backup:setup`, `mise run agent-backup:backup`, then `upd`, which adds the nightly job. `setup` needs a checkout of jaritanet whose stack has made the bucket, and 1Password's CLI signed in as its owner. It copies the bucket's key from the stack's outputs to the item `agent backup access key` in the Personal vault, has 1Password make the repository's password in `agent backup password`, and stores both in the login keychain, because the nightly run cannot wait for an approval. Any program of the same user can read them there. **Without that password the backups cannot be read**, and nothing here replaces it.
+
+**On a new Mac**, sign in to 1Password's CLI, run `mise run personal`, then `upd`, which restores by itself if there is no agent data yet. Otherwise it prints the command to run. `setup` is not needed. Open Orca and Codex only after that. If one of them was opened before, the restore ends with an error that names its databases: close both and run `mise run agent-backup:restore --replace-databases`, which puts the new ones aside in `~/.local/state/agent-backup/replaced`. Nothing clears that directory: delete it once Orca and Codex work.
+
+A restore says how much free space it needs, backs up what is here first, deletes nothing, and replaces a file only with a newer one. Claude Code's and Codex's histories are merged line by line. It passes over snapshots of a machine that had not been restored yet, and those that lack some chats. After losing files on a machine that went on backing up, give it the ID of an earlier snapshot.
+
+**Screenshots in Claude Code's chats are not backed up.** The backup has copies of the chats, kept in `~/.cache/agent-backup`, in which a tiny grey image takes the place of each. The originals are not changed, and a restore never replaces a chat that is here with such a copy: it names those of which the backup has a later one. Each backup removes the copies of chats that are gone, and the whole directory can be deleted at any time, since the next backup makes it again.
+
+Memory, bots, items and settings are kept in daily snapshots for 14 days, weekly for 8 weeks, monthly for two years and then yearly. Chats are kept daily for a week and weekly for four: Claude Code deletes a chat 30 days after its last message, and it can be restored for about three weeks more. The databases of Orca's and Codex's chats are kept for two days.
+
+A failed run, three days without a successful one, or a repository over 3.5 GB shows a notification, and `upd` says so. Nothing is deleted to get under the limit. If less than a tenth of the data is left on a machine, its old snapshots stay and the run fails; `mise run agent-backup:backup --accept-smaller` accepts that. Each installation keeps its own history, so once a Mac is retired, its snapshots stay until `mise run agent-backup:restic -- forget --host <name> --unsafe-allow-remove-all --prune`, with the name that `status` shows.
 
 ## Theme
 

@@ -24,6 +24,7 @@ jobs:
       - run: hk check --all
       - run: tests/push-before-test.sh
       - run: tests/machine-config.sh
+      - run: tests/agent-backup.sh
       # A runner has none of the tools the files in conf.d are for, as a new
       # machine does not.
       - name: Start zsh with this configuration
