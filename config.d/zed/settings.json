@@ -106,7 +106,6 @@
     "toml": true,
     "tsgo": true,
     "typst": true,
-    "zedokai": true,
   },
   "agent": {
     "tool_permissions": {
