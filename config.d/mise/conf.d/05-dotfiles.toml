@@ -228,8 +228,9 @@ if bat=$(mise which bat 2>/dev/null); then
   # bat takes `cache` for a path where one exists, and there is none here.
   (cd ~/.config/bat && "$bat" cache --build >/dev/null) || echo "bat cache --build failed; continuing" >&2
 fi
-if plugins=$(orca plugin list --json 2>/dev/null); then
-  commit=$(git -C ~/.local/share/monokoan-themes rev-parse HEAD)
+# Without a checkout there is no commit to install.
+if commit=$(git -C ~/.local/share/monokoan-themes rev-parse HEAD 2>/dev/null) &&
+  plugins=$(orca plugin list --json 2>/dev/null); then
   case $plugins in
   *"$commit"*) ;;
   *) orca plugin install "radiosilence/monokoan-themes@$commit" || echo "orca plugin install failed; continuing" >&2 ;;

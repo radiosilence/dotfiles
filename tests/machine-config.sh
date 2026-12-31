@@ -160,7 +160,16 @@ Host theirs
 EOF
   chmod 600 "$tmp/before/.ssh/config"
   cp "$tmp/before/.ssh/config" "$tmp/before.sshconfig"
+  # The links to k9s's skins that a hook made on macOS, to files that are gone.
+  skins="$tmp/before/Library/Application Support/k9s/skins"
+  if [ "$os" = Darwin ]; then
+    mkdir -p "$skins"
+    ln -s "$tmp/before/.dotfiles/config.d/k9s/skins/"monokoan{,-light}.yaml "$skins"
+  fi
   bootstrap before
+  if [ "$os" = Darwin ]; then
+    is 'before: k9s skin' "$(readlink "$skins/monokoan.yaml")" "$tmp/before/.local/share/monokoan-themes/k9s/monokoan.yaml"
+  fi
   check before 'ssh-ed25519 AAAAone me@example.com'
   is 'before: name' "$(git_setting before user.name)" Someone
   is 'before: other host' "$(ssh_setting before theirs user)" someone
