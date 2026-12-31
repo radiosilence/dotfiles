@@ -101,7 +101,8 @@ trap give_up EXIT
 trap 'exit 1' INT TERM HUP
 
 end_protection
-# For when this is given up, or killed. It goes before the removal is confirmed.
+# For when this is given up, or killed. `finish` takes it away: while the removal is
+# confirmed and not finished, no backup and no restore runs that would read it.
 printf "off-$stamp %s\n" "${sets[@]}" >"$ending"
 started=$("$removal" now)
 AGENT_BACKUP_PROTECT=off-$stamp ~/.dotfiles/config.d/mise/tasks/agent-backup/backup
@@ -124,6 +125,5 @@ ask remove "Everything is in the backup and nothing is deleted yet. Type remove 
 "$removal" unchanged "$aside"
 [ "$(protected_by "off-$stamp")" = "$snapshots" ] || die "the backup cannot be reached, or its snapshots have changed"
 "$removal" record "$removed" "off-$stamp" "$snapshots"
-rm -f "$ending"
 "$removal" confirm "$aside"
 finish "$aside"

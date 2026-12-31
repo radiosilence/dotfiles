@@ -209,7 +209,8 @@ fi
 if [ -n "$removal" ]; then
   # Only what this run restored loses its protection, and only if it is this machine's.
   # `end_protection` passes over the others. The next backup does it if this fails.
-  printf '%s\n' ${back[@]+"${back[@]}"} >"$ending"
+  # An attempt that was given up without a network may still be waiting there.
+  printf '%s\n' ${back[@]+"${back[@]}"} >>"$ending"
 fi
 touch "$state/restored"
 rm -f "$left_behind" "$removed"

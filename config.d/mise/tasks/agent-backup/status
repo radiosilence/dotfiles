@@ -7,7 +7,7 @@ set -euo pipefail
 source ~/.dotfiles/config.d/agent-backup/lib.sh
 # The host's name is written when the machine is connected.
 if [ ! -e "$state/host" ]; then
-  [ "${usage_check:-false}" = true ] || say "not set up on this machine: see the README"
+  [ "${usage_check:-false}" = true ] || say "not set up on this machine: see ~/.dotfiles/docs/agent-backup.md"
   exit 0
 fi
 

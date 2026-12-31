@@ -10,7 +10,9 @@ wrong=$(mise config get -f "$file" 2>&1 >/dev/null) || {
   exit 4
 }
 included=$(mise config get -f "$file" include 2>/dev/null) || exit 3
-printf '%s' "$included" | jq -e 'index("roles/personal-machine.toml") != null' >/dev/null
+# mise prints a list of strings in double quotes. Not jq, which macOS has only since 15,
+# and which a new machine gets after this first runs.
+printf '%s' "$included" | grep -qF '"roles/personal-machine.toml"'
 case $? in
 0) exit 0 ;;
 1) exit 3 ;;

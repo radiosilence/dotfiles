@@ -19,7 +19,8 @@ import tempfile
 import time
 
 REPO = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
-TOOLS = "awk bash cat cp dirname env git grep id jq ln mkdir mv rm sed sh sleep touch uname zsh".split()
+# Without jq, which macOS has only since 15.
+TOOLS = "awk bash cat cp dirname env git grep id ln mkdir mv rm sed sh sleep touch uname zsh".split()
 STAND_INS = "brew curl gh mise op sudo xcode-select yq".split()
 MISE = subprocess.run("mise which mise 2>/dev/null || command -v mise", shell=True, text=True, capture_output=True).stdout.strip()
 
@@ -91,6 +92,11 @@ def run(name, keys, ready=False, old_roles=False):
         os.symlink(f"{short}/s", f"{agent}/agent.sock")
     else:
         stand_in("op", "echo '[]'")
+    # Names the directory before git is in it.
+    stand_in("xcode-select", f'''[ "$1" = -p ] || exit 0
+echo "{home}/developer"
+[ ! -e "{home}/developer" ] || {{ mkdir -p "{home}/developer/usr/bin"; cp /bin/sh "{home}/developer/usr/bin/git"; }}
+mkdir -p "{home}/developer"''')
     stand_in("yq", "echo dev; echo gone")
     stand_in("mise", f'case "$1" in run | config) exec "{MISE}" "$@" ;; esac\n[ "$*" != "bootstrap --yes" ] || cp "{config}" "{home}/applied" 2>/dev/null || true')
     git("config", "--file", f"{home}/.gitconfig", f"url.{source}.insteadOf", "https://github.com/radiosilence/dotfiles.git")
@@ -149,6 +155,7 @@ try:
     check("other: 1Password", "1password" in calls or "\nop " in calls, False)
     check("other: identity", "this machine's own git identity" in text, True)
     check("other: sudo is the stand-in", "sudo grep" in calls, True)
+    check("other: waits for git", calls.count("xcode-select -p"), 2)
 
     text, calls, include = run("owner", ["y\n"], ready=True)
     check("owner: role before the bootstrap", ROLE in include, True)

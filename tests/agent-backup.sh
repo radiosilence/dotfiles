@@ -802,6 +802,17 @@ off_damaged() {
   is 'lost state: said' "$(grep -c "$damaged_name of damaged-1: chats, databases, notes" "$tmp/lost.log")" 1
   on_mac lost "$tmp/lost/.dotfiles/config.d/mise/tasks/agent-backup/backup" || is 'lost state: backup' "$(cat "$tmp/lost.log")" ''
   is 'lost state: protected' "$(tagged lost.repository)" 3
+  # As docs/agent-backup.md says.
+  restic lost.repository tag -q --remove off --tag "$damaged_name"
+  is 'lost state: protection ended by hand' "$(tagged lost.repository)" 0
+
+  # An attempt that was given up without a network, before a restore by name.
+  copy_of damaged waiting
+  restic waiting.repository tag -q --add off,off-2026-01-01T000000Z "$(restic waiting.repository backup -q --json --host damaged-1 --tag chats "$tmp/answer" | jq -r 'select(.message_type == "summary").snapshot_id')"
+  is 'waiting: protected' "$(tagged waiting.repository)" 4
+  echo 'off-2026-01-01T000000Z chats' >"$tmp/waiting/.local/state/agent-backup/unprotect"
+  on_mac waiting usage_removal="$damaged_name" "$tmp/waiting/.dotfiles/config.d/mise/tasks/agent-backup/restore" || is 'waiting: restore' "$(cat "$tmp/waiting.log")" ''
+  is 'waiting: protection of both ended' "$(tagged waiting.repository)" 0
 
   # A set that is given up stays in the backup, also after later backups and removals.
   copy_of damaged part
@@ -965,6 +976,7 @@ killed_at() {
   if [ "$2" = finished ]; then
     off "$mac" '' || is "killed at $at: next run" "$(cat "$home.log")" ''
     is "killed at $at: finished" "$(contents "$mac")" "$3"
+    is "killed at $at: protection" "$(tagged "$mac.repository")" 3
     return
   fi
   if [ -n "$(ls "$home/.local/state/agent-backup/removing" 2>/dev/null)" ]; then
@@ -975,6 +987,12 @@ killed_at() {
   fi
   if off "$mac" no; then is "killed at $at: first answer" accepted refused; fi
   is "killed at $at: all is back" "$(contents "$mac")" "$3"
+  # The last one is between the list of what loses its protection and the confirmation.
+  case $at in compare | record | confirm)
+    on_mac "$mac" "$home/.dotfiles/config.d/mise/tasks/agent-backup/backup" || is "killed at $at: backup" "$(cat "$home.log")" ''
+    is "killed at $at: no protection" "$(tagged "$mac.repository")" 0
+    ;;
+  esac
 }
 off_killed() {
   personal_mac cut r13

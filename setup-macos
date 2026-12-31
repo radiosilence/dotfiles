@@ -39,12 +39,18 @@ fi
 
 # ---------------------------------------------------------------------------
 # 1. Xcode CLI Tools — git, and the compiler for formulae without a bottle.
-#    /usr/bin/git exists before they are installed, so check xcode-select.
+#    /usr/bin/git exists before they are installed, and their directory before the
+#    installer is done, so look for the git in it.
 # ---------------------------------------------------------------------------
-if ! xcode-select -p >/dev/null 2>&1; then
-  print -P "  ${WARN} installing Xcode Command Line Tools (GUI prompt)"
+developer_tools() {
+  local dir
+  dir=$(xcode-select -p 2>/dev/null) && [[ -x "$dir/usr/bin/git" ]]
+}
+if ! developer_tools; then
+  print -P "  ${WARN} installing Xcode Command Line Tools: confirm it in the window that opens"
+  print -P "         If you closed that window, press ${BOLD}Ctrl-C${RESET} and run this script again."
   xcode-select --install 2>/dev/null || true
-  until xcode-select -p >/dev/null 2>&1; do sleep 0.5; done
+  until developer_tools; do sleep 0.5; done
 fi
 print -P "  ${OK} xcode cli tools"
 
@@ -103,7 +109,7 @@ without_op=false
 op_ready() { [[ -S "$sock" && "$(op account list --format json 2>/dev/null)" == *{* ]]; }
 if $own; then
   if ! op_ready; then
-    print -P "  ${WARN} open 1Password → Settings → Developer, then enable:"
+    print -P "  ${WARN} open 1Password, sign in, and in Settings → Developer enable:"
     print -P "         • ${BOLD}SSH Agent${RESET}"
     print -P "         • ${BOLD}Connect with 1Password CLI${RESET}"
     print -P "         Or press ${BOLD}s${RESET} to go on without 1Password. The agents' data is then not restored now."

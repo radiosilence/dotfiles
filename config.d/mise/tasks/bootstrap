@@ -63,12 +63,14 @@ rosetta() {
   ok "rosetta 2"
 }
 
-# The key lives in the 1Password desktop agent, so headless Linux boxes stay
-# on HTTPS through gh's credential helper.
+# Only on the owner's Mac, whose key is in 1Password's agent and known to GitHub. ssh is
+# not told of the agent elsewhere, also where somebody uses 1Password, so there the
+# remote stays on HTTPS, through gh's credential helper.
 use_ssh() {
   git -C "$dotfiles" remote get-url origin | grep -q '^git@' && return
+  "$dotfiles/config.d/agent-backup/enabled" || return 0
   if [ ! -S "$op_sock" ]; then
-    ! "$dotfiles/config.d/agent-backup/enabled" || warn "1Password SSH agent not running; dotfiles remote stays on HTTPS"
+    warn "1Password SSH agent not running; dotfiles remote stays on HTTPS"
     return
   fi
   local url
