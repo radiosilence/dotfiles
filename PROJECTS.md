@@ -44,7 +44,7 @@ Web toolkit and editor tooling:
 - **askama-analyzer**: language server for askama templates via rust-analyzer; also a GitHub Action and Claude Code plugin.
 - **zed-askama**: Zed extension (tree-sitter grammar, askama-analyzer). **extensions** is Zed's registry, forked to submit it.
 - **zed-kakehashi**: Zed extension that attaches kakehashi to the languages scripts are embedded in; the queries are in the dotfiles.
-- **monokoan-themes**: monokōan, a dark and a light theme for Zed (as an extension), Ghostty, Herdr, Orca (as a plugin) and most terminal applications; Monokai Pro's hues on kōan's greys. Generated from the Pkl in `src`. The dotfiles hold copies of a pinned commit, so change a colour in `src`, then run `mise run monokoan` in the dotfiles.
+- **monokoan-themes**: monokōan, a dark and a light theme for Zed (as an extension), Ghostty, Herdr, Orca (as a plugin) and most terminal applications; Monokai Pro's hues on kōan's greys. Generated from the Pkl in `src`. The dotfiles link to a checkout of `main` in `~/.local/share/monokoan-themes`, so change a colour in `src`, merge it, then run `upd`.
 - **sando**: `sdo` CLI to serve, build, prerender and fingerprint askama/axum sites.
 - **theme**: superseded by koan-kit-web; do not add to it.
 

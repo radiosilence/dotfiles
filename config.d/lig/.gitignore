@@ -1,7 +1,6 @@
 *
 !.gitignore
 !settings.toml
-!monokoan.toml
 !specs/
 specs/*
 !specs/gh.json

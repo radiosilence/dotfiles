@@ -3,5 +3,3 @@ arbitre = "latest"
 hk = "latest"
 shellcheck = "latest"
 shfmt = "latest"
-# The commit that `mise run monokoan` copies the monokōan themes from, and moves to the newest.
-"http:monokoan-themes" = { version = "451c0ad11764d00b62b0d7d29eea8c58f10c86e8", url = "https://github.com/radiosilence/monokoan-themes/archive/{{ version }}.tar.gz", strip_components = 1 }

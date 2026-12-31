@@ -1,6 +1,6 @@
 command -v fzf >/dev/null || return
 
-export FZF_DEFAULT_OPTS_FILE=~/.config/zsh/monokoan/fzf.opts
+export FZF_DEFAULT_OPTS_FILE=~/.local/share/monokoan-themes/fzf/monokoan.opts
 
 # Inside lig, fzf's shell integration (Ctrl-T, Alt-C, Ctrl-R, ** completion) is
 # not loaded, so completion and history go through one picker. Shells lig does
