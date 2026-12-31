@@ -79,6 +79,7 @@ check() {
   else
     is "$1: agent" "$agent" ''
   fi
+  is "$1: Include above the region" "$(grep -E '^Include .*ssh\.d|^# >>> mise:ssh' "$home/.ssh/config" | cut -c1-9 | tr '\n' ' ')" 'Include ~ # >>> mis '
   is "$1: mode of ~/.ssh/config" "$(find "$home/.ssh/config" -perm 600)" "$home/.ssh/config"
   is "$1: lig" "$(grep -cE '^(\[colors\]|height = 20)$' "$home/.dotfiles/config.d/lig/config.toml")" 2
   is "$1: checkout" "$(git -C "$home/.dotfiles" status --porcelain | grep -v '^[AMDR]  ' || true)" ''

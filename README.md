@@ -47,9 +47,13 @@ hostname = "box.example.com"
 user = "me"
 ```
 
-These entries are the same on every machine, so copy them from one that has them. On each run `upd` sets the keys in `~/.gitconfig` and rewrites the region that mise marks in `~/.ssh/config`. The rest of both files belongs to whatever wrote it. ssh takes the first value it finds, so a line above the region wins over it, and a host that needs an option mise has no key for goes above the `Include`. A git key taken out of `config.local.toml` stays in `~/.gitconfig`, and a host taken out leaves the region.
+These entries are the same on every machine, so copy them from one that has them. The first machine to get them has the values where they were before: `git config --global user.email`, `git config --global user.signingkey`, the line in `~/.config/git/allowed_signers`, and the hosts in `~/.ssh/config`. On a new Mac with none to copy from, `ssh-add -L` prints the key once 1Password's agent is on.
+
+On each run `upd` sets the keys in `~/.gitconfig` and rewrites the region that mise marks in `~/.ssh/config`. The rest of both files belongs to whatever wrote it. ssh takes the first value it finds, and the `Include` of `ssh.d` is above the region on every machine, so `ssh.d` wins over the region, and a line above either wins over it. A host that needs an option mise has no key for goes above the `Include`. A git key taken out of `config.local.toml` stays in `~/.gitconfig`, and a host taken out leaves the region.
 
 They are not read from 1Password, because `op read` asks for approval, fails while the app is locked, and has no app to ask on Linux.
+
+mise stops with an error if it is older than `min_version` in `conf.d/01-settings.toml`. `upd` updates one that its installer put in `~/.local/bin`. One from Homebrew needs `brew upgrade mise` first.
 
 A machine set up before these entries existed keeps working without them. Once it has them and `upd` has run, take out what they replace:
 
