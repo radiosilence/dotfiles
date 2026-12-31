@@ -14,8 +14,29 @@ matches() {
   done <<<"$(patterns "$1")"
 }
 
-# Every path that a list names here, from the home.
+# Whether this machine has the role. It ends the script if that cannot be told.
+marked() {
+  local code=0
+  "$lists/enabled" || code=$?
+  case $code in
+  0) ;;
+  3) return 1 ;;
+  *)
+    echo "refused: it could not be checked whether this machine has the role personal-machine, in config.d/mise/config.local.toml" >&2
+    exit 1
+    ;;
+  esac
+}
+
+# What stayed on the lists' places when `mise run personal --off` removed the rest.
+left_behind=~/.local/state/agent-backup/left-behind
+
+# Every path that a list names here, from the home. After a removal, what came since.
 agent_data() {
+  if [ -e "$left_behind" ]; then
+    "$lists/removal" new "$left_behind" 2>&1 || true
+    return
+  fi
   local set list
   for set in "${sets[@]}"; do
     for list in files databases without-images; do matches "$set.$list"; done

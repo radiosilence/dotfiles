@@ -3,6 +3,8 @@
 #MISE raw=true
 #USAGE flag "--new-machine" help="Only if this machine has no agent data yet"
 #USAGE flag "--replace-databases" help="Put the databases of this machine aside and restore the backup's"
+#USAGE flag "--removal <name>" help="What one removal took off a machine, by its name, or `list` for the names"
+#USAGE flag "--without <set>" var=#true help="After a removal, go on without the notes, chats or databases, which stay in the backup"
 #USAGE arg "[snapshot]" help="A snapshot's ID, instead of the newest that holds data"
 # Backs up what is here first. It deletes nothing, and replaces a file only with a
 # newer one. A database is restored only where there is none, unless told otherwise.
@@ -12,18 +14,58 @@ set -euo pipefail
 # shellcheck source=config.d/agent-backup/lib.sh
 source ~/.dotfiles/config.d/agent-backup/lib.sh
 one_at_a_time "$@"
+refuse_unfinished_removal
 
 if [ "${usage_new_machine:-false}" = true ] && [ -n "$(agent_data)" ]; then
   die "this machine has agent data already, so nothing was restored by itself. To add the backup's: mise run agent-backup:restore"
 fi
 
+removal=${usage_removal:-}
+read -r -a without <<<"${usage_without:-}"
+for set in ${without[@]+"${without[@]}"}; do
+  [[ " ${sets[*]} " == *" $set "* ]] || die "there is no set $set: they are ${sets[*]}"
+done
+other_way="nothing was restored. The backup has the snapshots of each removal under a name.
+To see the names: mise run agent-backup:restore --removal list
+To restore one: mise run agent-backup:restore --removal NAME"
+# What was removed from this machine comes back as it was then, whatever other machines
+# have backed up since.
+away=false
+rows=""
+if [ -e "$left_behind" ] || [ -e "$removed" ]; then
+  away=true
+  if [ -z "$removal${usage_snapshot:-}" ]; then
+    rows=$("$lists/removal" read-record "$removed") || die "$other_way"
+    removal=$(head -n 1 <<<"$rows")
+  fi
+fi
+
 connected || connect
 use_repository
 snapshots=$(restic snapshots --json)
-
+# `NAME of HOST: SETS` a line, of the removals that are not restored.
+removals() {
+  jq -r --arg tag "$protected" --args '
+    [.[] | select(.tags // [] | index($tag)) | {host: .hostname, name: (.tags[] | select(startswith("off-"))), sets: (.tags - (.tags - $ARGS.positional))}]
+    | group_by([.name, .host])[] | "  \(.[0].name) of \(.[0].host): \(map(.sets[]) | unique | join(", "))"' "${sets[@]}" <<<"$snapshots"
+}
+if [ "$removal" = list ]; then
+  removals
+  exit
+fi
+# The snapshots of this machine that are part of a removal and still protected.
+own() { jq -r --arg host "$installation" --arg tag "$protected" --arg name "$1" --arg set "$2" '
+  .[] | select(.hostname == $host and (.tags // [] | index($tag) and ($name == "" or index($name)) and ($set == "" or index($set)))).id' <<<"$snapshots"; }
+if [ -n "$(own "" "")" ] && [ ! -e "$state/restored" ]; then
+  away=true
+  [ -n "$removal${usage_snapshot:-}" ] || die "the backup has what was removed from this machine, but the record of it is gone. $other_way"
+fi
+[ -n "$removal" ] || [ "${#without[@]}" = 0 ] || die "--without is only for what was removed from a machine"
 left=()
 advice="mise run agent-backup:restore"
 [ "${usage_replace_databases:-false}" != true ] || advice+=" --replace-databases"
+[ -z "${usage_removal:-}" ] || advice+=" --removal $usage_removal"
+for set in ${without[@]+"${without[@]}"}; do advice+=" --without $set"; done
 blocked=false
 
 # Chosen before the backup below adds one. A set's newest snapshot may be of a
@@ -31,6 +73,34 @@ blocked=false
 if [ -n "${usage_snapshot:-}" ]; then
   chosen=$usage_snapshot
   restic cat snapshot "$chosen" >/dev/null || die "nothing was restored, because there is no snapshot $chosen"
+elif [ -n "$removal" ]; then
+  chosen=""
+  missing=()
+  back=()
+  for set in "${sets[@]}"; do
+    [[ " ${without[*]-} " != *" $set "* ]] || continue
+    if [ -n "$rows" ]; then
+      read -r _ id time <<<"$(grep "^$set " <<<"$rows")"
+      if [ "$id" = - ]; then
+        [ -z "$(own "$removal" "$set")" ] || die "the record $removed lacks the $set, which the backup has. $other_way"
+        continue
+      fi
+      # A snapshot whose tags were changed has another ID, and names the first.
+      found=$(jq -r --arg id "$id" 'map(select(.id == $id or .original == $id)) | max_by(.time).id // empty' <<<"$snapshots")
+    else
+      found=$(jq -r --arg name "$removal" --arg set "$set" 'map(select(.tags // [] | index($name) and index($set))) | max_by(.time).id // empty' <<<"$snapshots")
+    fi
+    if [ -n "$found" ]; then
+      back+=("$removal $set")
+    elif [ -n "$rows" ]; then
+      found=$(jq -r --arg host "$installation" --arg set "$set" --arg time "$time" '
+        map(select(.hostname == $host and .time <= $time and (.tags // [] | index($set) and (index("incomplete") or index("before-restore") | not))))
+        | max_by(.time).id // empty' <<<"$snapshots")
+      [ -z "$found" ] || say "the snapshot of $set from the removal is gone, so this restores the one before it, of $(jq -r --arg id "$found" '.[] | select(.id == $id).time' <<<"$snapshots")"
+    fi
+    if [ -n "$found" ]; then chosen+=$found$'\n'; else missing+=("$set"); fi
+  done
+  [ "${#missing[@]}" = 0 ] || die "nothing was restored, because the backup has no ${missing[*]} of the removal $removal. To go on without: $advice$(printf ' --without %s' "${missing[@]}")"
 else
   chosen=$(for set in "${sets[@]}"; do
     jq -r --arg set "$set" '
@@ -48,6 +118,9 @@ else
     )")
   done < <(jq -r --args '. as $all | $ARGS.positional[] | . as $set
     | select($all | map(.tags // [] | select(index($set))) | length > 0 and all(index("incomplete")))' "${sets[@]}" <<<"$snapshots")
+  for set in "${sets[@]}"; do
+    [ -n "$(jq --arg set "$set" '.[] | select(.tags // [] | index($set)) | 1' <<<"$snapshots")" ] || say "the repository has no $set"
+  done
 fi
 
 if [ -n "$chosen" ]; then
@@ -61,7 +134,7 @@ fi
 # Once a restore has finished here, the databases of this machine are its own. The mark
 # stays when a later one fails, or that one would take them for another machine's.
 own_databases=false
-if [ -e "$state/restored" ]; then
+if [ -e "$state/restored" ] && [ -z "$removal" ]; then
   own_databases=true
   rm -f "$state/placed"
 fi
@@ -127,7 +200,29 @@ if [ "${#left[@]}" -gt 0 ]; then
   printf 'not restored: %s\n' "${left[@]}" >&2
   die "the restore is not complete. Close Orca and Codex, then: $advice"
 fi
-$blocked && die "the restore is not complete: see what is named above, then: mise run agent-backup:restore"
+$blocked && die "the restore is not complete: see what is named above, then: $advice"
 rm -f "$state/placed"
+if $away && { [ -z "$removal" ] || [ -z "$(jq --arg host "$installation" --arg name "$removal" '.[] | select(.hostname == $host and (.tags // [] | index($name))) | 1' <<<"$snapshots")" ]; }; then
+  say "restored that. For what was removed from this machine: mise run agent-backup:restore"
+  exit
+fi
+if [ -n "$removal" ]; then
+  # Only what this run restored loses its protection, and only if it is this machine's.
+  # `end_protection` passes over the others. The next backup does it if this fails.
+  printf '%s\n' ${back[@]+"${back[@]}"} >"$ending"
+fi
 touch "$state/restored"
+rm -f "$left_behind" "$removed"
+if [ -n "$removal" ]; then
+  end_protection || true
+  if [ "${#without[@]}" -gt 0 ]; then
+    say "not restored: ${without[*]}. What the backup has of them stays there as part of $removal"
+    # So that the next backup does not take them for lost.
+    date +%Y-%m-%dT%H:%M:%S >"$state/accepted"
+  fi
+elif [ -n "$(removals)" ]; then
+  say "The backup keeps what was removed from a machine and is not back on it:"
+  removals
+  say "If one of them was this machine: mise run agent-backup:restore --removal NAME"
+fi
 if [ -n "$chosen" ]; then say "restored"; else say "the repository has nothing to restore"; fi

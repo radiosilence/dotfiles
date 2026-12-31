@@ -7,22 +7,26 @@ dotfiles=~/.dotfiles
 # There once the role was applied, or `mise run personal --off` was run.
 mark=~/.local/state/dotfiles/personal-machine
 
-if "$dotfiles/config.d/agent-backup/enabled"; then
+code=0
+"$dotfiles/config.d/agent-backup/enabled" || code=$?
+case $code in
+0)
   mkdir -p "$(dirname "$mark")"
   touch "$mark"
   exit
-fi
+  ;;
+3) ;;
+*)
+  echo "it could not be checked whether config.local.toml has the role personal-machine" >&2
+  exit 1
+  ;;
+esac
 if [ ! -e "$mark" ]; then
   # Set up before the links followed the role. conf.d/99-claude.toml sets
   # CLAUDE_CONFIG_DIR while the link is there, so that no chat seems to be gone.
   [ ! -L ~/.claude-personal/CLAUDE.md ] ||
     printf '\033[33m!\033[0m %s\n' "This machine has the owner's agent files, but is not marked as the owner's own, so they stay and are no longer updated. On the owner's own machine: mise run personal. Otherwise: mise run personal --off. Then upd." >&2
   exit
-fi
-
-if grep -qs '^[^#]*roles/personal-machine\.toml' "$dotfiles/config.d/mise/config.local.toml"; then
-  echo "config.local.toml has the role personal-machine, but it could not be read" >&2
-  exit 1
 fi
 
 # Also removes the rules, which are copies, unless they were changed.
@@ -40,4 +44,4 @@ if [ -e "$codex" ] && [ "$(mise config get -f "$codex" tui.theme 2>/dev/null)" =
   mise config unset -f "$codex" tui.theme
 fi
 rm "$mark"
-echo "The owner's agent files are no longer linked. From the next shell on, Claude Code uses ~/.claude. What it has in ~/.claude-personal stays there."
+echo "The owner's agent files are no longer linked. From the next shell on, Claude Code uses ~/.claude. What is left in ~/.claude-personal stays there."
