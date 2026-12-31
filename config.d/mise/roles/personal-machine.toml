@@ -1,9 +1,39 @@
-# Marks a machine as the owner's own: `mise run personal` adds this role. It turns on
-# the nightly backup of the agents' data, and its restore on a new Mac. NEVER ON A WORK
-# MACHINE: Codex and Orca keep everything in one place, so work done there
+# Marks a machine as the owner's own: `mise run personal` adds this role. It links the
+# owner's agent files, and turns on the nightly backup of the agents' data and its
+# restore on a new Mac. NEVER ON A WORK MACHINE: Codex and Orca keep everything in one place, so work done there
 # would be backed up with the rest, and personal data would be restored to it. The
 # tasks refuse to run without this role. They are in ../tasks/agent-backup, and the
 # lists of what is kept in config.d/agent-backup.
+# For ../1password-agent.conf.tera.
+[vars]
+personal_machine = "true"
+
+[env]
+# mise does not tilde-expand env values — a literal "~/..." makes claude resolve
+# the path relative to cwd and silently re-onboard into ./~/
+CLAUDE_CONFIG_DIR = "{{env.HOME}}/.claude-personal"
+
+# Those of conf.d/05-dotfiles.toml, and the ones that link the agent files.
+[bootstrap]
+dotfile_groups = [
+  "config",
+  "monokoan",
+  "monokoan-broot",
+  "claude-work",
+  "claude-personal",
+  "agents",
+  "monokoan-agents",
+]
+
+# Private before the links are made, because Antigravity's MCP configuration can hold
+# tokens.
+[bootstrap.directories."~/.gemini"]
+mode = "0700"
+
+[bootstrap.packages]
+"brew-cask:1password" = { os = "macos" }
+"brew-cask:1password-cli" = { os = "macos" }
+
 [tools]
 restic = { version = "latest", os = ["macos"] }
 

@@ -69,8 +69,6 @@ zsh = "latest"
 "brew-cask:ghostty" = { os = "macos" }
 "brew-cask:herdr-app" = { os = "macos" } # herdr-core (hc) has no formula; the app updates it on each app update
 "brew-cask:stablyai/orca/orca" = { os = "macos" } # the full name: homebrew/cask's orca is Plotly's
-"brew-cask:1password" = { os = "macos" }
-"brew-cask:1password-cli" = { os = "macos" }
 "brew-cask:betterdisplay" = { os = "macos" }
 "brew-cask:raycast" = { os = "macos" }
 

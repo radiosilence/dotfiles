@@ -1,4 +1,5 @@
+# The role personal-machine sets CLAUDE_CONFIG_DIR. This keeps it on a machine that was
+# set up before the role existed, for as long as the owner's files are linked there:
+# otherwise Claude Code would start in ~/.claude, without its chats and login.
 [env]
-# mise does not tilde-expand env values — a literal "~/..." makes claude resolve
-# the path relative to cwd and silently re-onboard into ./~/
-CLAUDE_CONFIG_DIR = "{{env.HOME}}/.claude-personal"
+_.file = '{% if env.HOME ~ "/.claude-personal/CLAUDE.md" is exists %}~/.dotfiles/config.d/mise/claude-personal.env{% else %}~/.dotfiles/config.d/mise/no-claude-profile.env{% endif %}'

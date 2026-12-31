@@ -29,12 +29,12 @@ role() { printf 'include = [\n  "roles/core.toml",\n  "roles/%s.toml",\n]\n' "$2
 new_home() {
   mkdir -p "$tmp/$1/.dotfiles/config.d/mise" "$tmp/$1/tmp"
   cp -R "$repo/config.d/agent-backup" "$tmp/$1/.dotfiles/config.d/"
-  cp -R "$repo/config.d/mise/tasks" "$tmp/$1/.dotfiles/config.d/mise/"
+  cp -R "$repo/config.d/mise/tasks" "$repo/config.d/mise/steps" "$tmp/$1/.dotfiles/config.d/mise/"
   role "$1" personal-machine
 }
 # task HOME REPOSITORY NAME [ARGUMENT], as mise runs it.
 task() {
-  env -i HOME="$tmp/$1" TMPDIR="$tmp/$1/tmp" PATH="$tmp/bin:$restic_dir:$jq_dir:$sql_dir:/usr/bin:/bin:/usr/sbin:/sbin" \
+  env -i HOME="$tmp/$1" TMPDIR="$tmp/$1/tmp" PATH="${first:+$first:}$tmp/bin:$restic_dir:$jq_dir:$sql_dir:/usr/bin:/bin:/usr/sbin:/sbin" \
     RESTIC_REPOSITORY="$tmp/$2" RESTIC_PASSWORD=made-up AGENT_BACKUP_ONLY_ADD="${only_add:-}" \
     usage_check="${check:-false}" usage_snapshot="${4:-}" usage_replace_databases="${replace:-false}" \
     usage_new_machine="${new_machine:-false}" usage_accept_smaller="${accept:-false}" \
@@ -225,7 +225,7 @@ empty_machine() {
   mkdir "$tmp/fresh/bin"
   printf '#!/bin/sh\nprintf "x\\nx 1 1 1000 1%%%% /\\n"\n' >"$tmp/fresh/bin/df"
   chmod +x "$tmp/fresh/bin/df"
-  if (sql_dir=$tmp/fresh/bin:$sql_dir && task fresh r3 restore); then is 'too little space' accepted refused; fi
+  if first=$tmp/fresh/bin task fresh r3 restore; then is 'too little space' accepted refused; fi
   is 'too little space: said' "$(grep -c 'too little free space' "$tmp/fresh.log")" 1
 
   # Nothing to restore from.

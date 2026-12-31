@@ -97,4 +97,4 @@ else
   mise bootstrap --yes --from "$REPO" --from-dir "$DOTFILES" --config-dir config.d/mise </dev/tty
 fi
 
-printf "\n  %s done. Log in again for zsh, then run %supd%s to keep things current.\n" "$OK" "$BOLD" "$RESET"
+printf "\n  %s done. Log in again for zsh, then run %supd%s to keep things current.\n     On your own machine, never one for work, mise run personal links the owner's agent files.\n" "$OK" "$BOLD" "$RESET"
