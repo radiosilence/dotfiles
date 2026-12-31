@@ -159,6 +159,16 @@ op_ssh_agent() {
   ok "1password ssh agent"
 }
 
+# Homebrew's ssh reads this instead of /etc/ssh/ssh_config, through which macOS
+# sends the locale and NetBird proxies connections to its peers.
+brew_ssh_config() {
+  local cfg=/opt/homebrew/etc/ssh/ssh_config
+  [ -f "$cfg" ] || return 0
+  grep -qxF 'Include /etc/ssh/ssh_config' "$cfg" && return
+  printf '\nInclude /etc/ssh/ssh_config\n' >>"$cfg" || return 1
+  ok "homebrew ssh reads /etc/ssh/ssh_config"
+}
+
 local_config || fail "config.local.toml"
 for f in "$dotfiles/Brewfile.local" ~/Brewfile.local; do
   [ -f "$f" ] && warn "$f is no longer read; move its packages to [bootstrap.packages] in config.local.toml"
@@ -173,6 +183,7 @@ if [ "$(uname)" = Darwin ]; then
   git_signing || fail "git signing"
   use_ssh || fail "dotfiles remote"
   op_ssh_agent || fail "1password ssh agent"
+  brew_ssh_config || fail "homebrew ssh config"
 elif [ "$(git config --global --includes commit.gpgsign)" = true ] &&
   ! command -v "$(git config --global --includes gpg.ssh.program)" >/dev/null; then
   # git.d/sign.conf signs with 1Password's app, which only a Mac has, so every

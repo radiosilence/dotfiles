@@ -6,6 +6,8 @@ What changed and why, newest first, in a sentence or two each. The pull requests
 
 ### December
 
+- **SSH prefers post-quantum algorithms, and follows OpenSSH's defaults.** `harden.conf` removes what is weak instead of listing what is allowed. The lists had gone out of date and left out ML-KEM, ML-DSA and P-384. A server that offers only finite-field Diffie-Hellman now needs its own `KexAlgorithms` in `~/.ssh/config`.
+- **`ssh` comes from Homebrew on macOS**, whose own OpenSSH has no post-quantum signatures. `mise bootstrap` makes it read `/etc/ssh/ssh_config` as well, where macOS and NetBird have their settings.
 - **New terminals start without errors from broot.** Its message about the install state was cached with the `br` function and run as shell code. Delete `~/.cache/zsh/init/broot-*` to clear a cache that has it.
 - **broot acts on every key press.** With its Kitty keyboard option on, it waits for key releases, so in a terminal that does not send them only every third press of Down worked.
 - **The `photo` role no longer installs Fujifilm Tether App.** `mise bootstrap` does not uninstall it from a machine that has it.
