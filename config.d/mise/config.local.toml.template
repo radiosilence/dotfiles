@@ -7,6 +7,7 @@
 
 include = [
   "roles/core.toml",
+  # "roles/personal-machine.toml", # the owner's own machine, never one for work: backs up the agents' data
   # "roles/ai.toml",         # claude, antigravity cli
   # "roles/audio-hw.toml",   # focusrite control
   # "roles/browsers.toml",   # zen, dia, helium, browser-schedule

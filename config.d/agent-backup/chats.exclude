@@ -1,7 +1,4 @@
 .DS_Store
-# Only the main chats, without subagents, tool results and memory.
-.claude-*/projects/*/*
-!.claude-*/projects/*/*.jsonl
 # Images Antigravity made or was shown.
 agy-sessions/*/brain/**/*.jpg
 agy-sessions/*/brain/**/*.png

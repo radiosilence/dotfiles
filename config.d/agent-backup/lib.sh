@@ -7,11 +7,13 @@ unset OP_SERVICE_ACCOUNT_TOKEN
 export TZ=UTC
 umask 077
 
-lists=~/.dotfiles/config.d/agent-backup
+# shellcheck source=config.d/agent-backup/lists.sh
+source ~/.dotfiles/config.d/agent-backup/lists.sh
 state=~/.local/state/agent-backup
 # Where the copies of databases are in a snapshot, below its root: a path from the home.
 stage=.local/state/agent-backup/databases
-sets=(notes chats)
+# Where the chats without their images are, here and in a snapshot.
+filtered=.cache/agent-backup/chats
 # Bytes. R2's free 10 GB are shared by every bucket of the account.
 size_limit=3500000000
 
@@ -24,6 +26,9 @@ die() {
   printf '%s\n' "$*" >&2
   exit 1
 }
+
+# Before anything else, so that a machine without the role reads no key.
+"$lists/enabled" || die "refused: this machine does not have the role personal-machine (mise run personal), and it is never for a work machine"
 
 # Runs the task again under a lock that its end releases, however it ends, so that
 # only one at a time uses the copies of the databases and the repository.
@@ -53,6 +58,8 @@ connected() { [ -n "${RESTIC_REPOSITORY:-}" ] || from_keychain password >/dev/nu
 # Copies the repository's address and keys from 1Password to the keychain, which the
 # nightly backup can read while nobody is there.
 connect() {
+  # Nobody may be there to approve it.
+  op() { perl -e 'alarm 120; exec @ARGV' op "$@"; }
   local endpoint bucket id secret password
   if ! { endpoint=$(op read "op://$vault/$access_item/endpoint") &&
     bucket=$(op read "op://$vault/$access_item/bucket") &&
@@ -84,15 +91,6 @@ use_repository() {
   export RESTIC_REPOSITORY AWS_ACCESS_KEY_ID AWS_SECRET_ACCESS_KEY AWS_DEFAULT_REGION=auto
   export RESTIC_PASSWORD_COMMAND="security find-generic-password -s agent-backup -a password -w"
   unset AWS_SESSION_TOKEN AWS_PROFILE
-}
-
-# The paths from the home that a list's patterns match.
-matches() {
-  local pattern
-  while IFS= read -r pattern; do
-    case $pattern in '' | '#'*) continue ;; esac
-    (cd ~ && compgen -G "$pattern") || true
-  done <"$lists/$1"
 }
 
 gigabytes() { jq -rn --argjson bytes "$1" '$bytes / 1e7 | round / 100'; }

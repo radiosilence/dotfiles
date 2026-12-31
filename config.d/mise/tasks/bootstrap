@@ -23,8 +23,6 @@ local_config() {
   local cfg=$dotfiles/config.d/mise/config.local.toml
   [ -e "$cfg" ] && return
   cp "$cfg.template" "$cfg"
-  # Older than any backup of the file, so that a restore replaces it.
-  touch -t 200001010000 "$cfg"
   if [ -f "$dotfiles/dotfiles-roles.yml" ]; then
     local role
     for role in $(yq '.roles[]' "$dotfiles/dotfiles-roles.yml"); do
@@ -113,18 +111,26 @@ use_ssh() {
   ok "dotfiles remote switched to $url"
 }
 
-# Restores the agents' data once on a new Mac, and reports a backup that fails. It
-# never fails the bootstrap. Listing the accounts asks for no approval; reading the
-# keys does.
+# On a machine with the role personal-machine, restores the agents' data if there is
+# none yet, and reports a backup that fails. It never fails the bootstrap. Reading the
+# keys raises a prompt of 1Password, so that is left out where nobody can answer it,
+# and listing the accounts, which raises none, comes first.
 agent_backup() {
+  local later="Later: mise run agent-backup:restore"
+  if ! "$dotfiles/config.d/agent-backup/enabled"; then
+    [ ! -e ~/Library/LaunchAgents/dev.mise.agent-backup.plist ] ||
+      mise bootstrap services remove agent-backup ||
+      warn "the nightly agent backup could not be removed"
+    return
+  fi
   if [ ! -e ~/.local/state/agent-backup/restored ]; then
-    if [ ! -e ~/.local/state/agent-backup/host ] &&
-      ! op account list --format json 2>/dev/null | jq -e 'length > 0' >/dev/null; then
-      warn "1Password's CLI is not signed in, so the agents' data was not restored. Later: mise run agent-backup:restore"
-      return
+    if ! op account list --format json 2>/dev/null | jq -e 'length > 0' >/dev/null; then
+      warn "1Password's CLI is not signed in, so the agents' data was not restored. $later"
+    elif ! (: </dev/tty) 2>/dev/null; then
+      warn "nobody can approve 1Password's prompt, so the agents' data was not restored. $later"
+    else
+      mise run agent-backup:restore --new-machine || warn "the agents' data was not restored. $later"
     fi
-    mise run agent-backup:restore ||
-      warn "the agents' data was not restored. To try again: mise run agent-backup:restore"
   fi
   mise run agent-backup:status --check || warn "the agent backup needs attention: mise run agent-backup:status"
 }

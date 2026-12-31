@@ -1,0 +1,5 @@
+#!/bin/sh
+# Whether this machine has the role. It reads the file, because the role may have
+# been removed since mise last applied it.
+mise config get -f ~/.dotfiles/config.d/mise/config.local.toml include 2>/dev/null |
+  jq -e 'index("roles/personal-machine.toml") != null' >/dev/null 2>&1

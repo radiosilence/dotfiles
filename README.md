@@ -20,6 +20,8 @@ Both stop for the steps that need a person, such as signing in to GitHub, then r
 
 Then choose the machine's roles in `config.d/mise/config.local.toml` and run `upd`.
 
+By default no agent's data leaves the machine, and none is restored to it. On your own machine, never one for work, `mise run personal` turns on the [encrypted backup](#agent-backup) of the agents' chats and memory, and `mise run personal --off` turns it off again without deleting anything.
+
 The `ai` role installs the Antigravity CLI, which needs `agy login` once, or `agy login --no-browser` over SSH.
 
 On Linux, `upd` never needs root: run `mise bootstrap` after declaring an apt package, and `mise run dotfiles:os-upgrade` to upgrade the system. Commits there are unsigned, because the signing key is in 1Password. To sign them, connect with `ssh -A` from a machine that has it, and add to `config.local.toml`, beside the identity below:
@@ -92,7 +94,9 @@ The reasons are in comments beside what they explain. [CHANGELOG.md](CHANGELOG.m
 
 ## Agent backup
 
-Every night at 04:15 a Mac backs up what the agents know and cannot make again to a private R2 bucket, encrypted by [restic](https://restic.net): Orca's bots, items, automations and chats, Claude Code's and Codex's memory, history and main chats, and `config.local.toml`. Login tokens, keys, caches, subagents' chats and tool output are left out. The lists are in `config.d/agent-backup`.
+On a machine marked as personal, launchd backs up every night at 04:15 what the agents know and cannot make again, to a private R2 bucket, encrypted by [restic](https://restic.net): Orca's bots, items, automations and chats, and Claude Code's and Codex's memory, history and main chats. Login tokens, keys, caches, subagents' chats, tool output and `config.local.toml` are left out, and so is `~/.claude-work`. The lists are in `config.d/agent-backup`.
+
+**Codex and Orca keep everything in one place, with nothing that tells work from personal**, and so does Claude Code's personal profile. All of it is backed up, so mark a machine only if that is acceptable.
 
 | Command                                  | What it does                                                                 |
 | ---------------------------------------- | ---------------------------------------------------------------------------- |
@@ -102,15 +106,17 @@ Every night at 04:15 a Mac backs up what the agents know and cannot make again t
 | `mise run agent-backup:status`           | Show the last success, the size and the snapshots                            |
 | `mise run agent-backup:restic -- <args>` | Run restic on the repository, for `ls`, `find` or `dump`                     |
 
-`setup` needs a checkout of jaritanet whose stack has made the bucket, and 1Password's CLI signed in as its owner. It copies the bucket's key from the stack's outputs to the item `agent backup access key` in the Personal vault, has 1Password make the repository's password in `agent backup password`, and stores both in the login keychain, because the nightly run cannot wait for an approval. Any program of the same user can read them there. **Without that password the backups cannot be read**, and nothing here replaces it.
+**On the first Mac**, run `mise run personal`, `mise run agent-backup:setup`, `mise run agent-backup:backup`, then `upd`, which adds the nightly job. `setup` needs a checkout of jaritanet whose stack has made the bucket, and 1Password's CLI signed in as its owner. It copies the bucket's key from the stack's outputs to the item `agent backup access key` in the Personal vault, has 1Password make the repository's password in `agent backup password`, and stores both in the login keychain, because the nightly run cannot wait for an approval. Any program of the same user can read them there. **Without that password the backups cannot be read**, and nothing here replaces it.
 
-On a new Mac, `mise bootstrap` restores by itself if 1Password's CLI is signed in, and otherwise says what to run later. Open Orca and Codex only after that: their databases are restored only where there is none, and only while the application is closed.
+**On a new Mac**, sign in to 1Password's CLI, run `mise run personal`, then `upd`, which restores by itself if there is no agent data yet. Otherwise it prints the command to run. `setup` is not needed. Open Orca and Codex only after that. If one of them was opened before, the restore ends with an error that names its databases: close both and run `mise run agent-backup:restore --replace-databases`, which puts the new ones aside in `~/.local/state/agent-backup/replaced`.
 
-A restore backs up what is here first, deletes nothing, and never replaces a newer file. It passes over snapshots of a machine that had not been restored yet. After losing files on a machine that went on backing up, give it the ID of an earlier snapshot.
+A restore backs up what is here first, deletes nothing, and replaces a file only with a newer one. It passes over snapshots of a machine that had not been restored yet. After losing files on a machine that went on backing up, give it the ID of an earlier snapshot.
 
-Memory, bots, items and settings are kept in daily snapshots for 14 days, weekly for 8 weeks, monthly for two years and then yearly. Chats are most of the size, so only the last two days' snapshots are kept. Claude Code deletes a chat 30 days after its last message, and it can be restored for two days more.
+**Screenshots in Claude Code's chats are not backed up.** The backup has copies of the chats, kept in `~/.cache/agent-backup`, in which a tiny grey image takes the place of each. The originals are not changed, and a restore does not replace them with such a copy.
 
-A failed run, three days without a successful one, or a repository over 3.5 GB shows a notification, and `upd` says so. Nothing is deleted to get under the limit. Each installation keeps its own history, so once a Mac is retired, its snapshots stay until `mise run agent-backup:restic -- forget --host <name> --unsafe-allow-remove-all --prune`, with the name that `status` shows.
+Memory, bots, items and settings are kept in daily snapshots for 14 days, weekly for 8 weeks, monthly for two years and then yearly. Chats are kept daily for a week and weekly for four: Claude Code deletes a chat 30 days after its last message, and it can be restored for about three weeks more. The databases of Orca's and Codex's chats are kept for two days.
+
+A failed run, three days without a successful one, or a repository over 3.5 GB shows a notification, and `upd` says so. Nothing is deleted to get under the limit. If less than a tenth of the data is left on a machine, its old snapshots stay and the run fails; `mise run agent-backup:backup --accept-smaller` accepts that. Each installation keeps its own history, so once a Mac is retired, its snapshots stay until `mise run agent-backup:restic -- forget --host <name> --unsafe-allow-remove-all --prune`, with the name that `status` shows.
 
 ## Theme
 

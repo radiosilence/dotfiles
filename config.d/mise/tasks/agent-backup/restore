@@ -1,13 +1,21 @@
 #!/usr/bin/env bash
 #MISE description="Bring back the agents' data this machine lacks, or has older, from the backup"
 #MISE raw=true
+#USAGE flag "--new-machine" help="Only if this machine has no agent data yet"
+#USAGE flag "--replace-databases" help="Put the databases of this machine aside and restore the backup's"
 #USAGE arg "[snapshot]" help="A snapshot's ID, instead of the newest that holds data"
 # Backs up what is here first. It deletes nothing, and replaces a file only with a
-# newer one. A database is restored only where there is none.
+# newer one. A database is restored only where there is none, unless told otherwise.
+# Everything is restored beside the home and then moved, so that a stop leaves no
+# half a file, which would pass for the newest.
 set -euo pipefail
 # shellcheck source=config.d/agent-backup/lib.sh
 source ~/.dotfiles/config.d/agent-backup/lib.sh
 one_at_a_time "$@"
+
+if [ "${usage_new_machine:-false}" = true ] && [ -n "$(agent_data)" ]; then
+  die "this machine has agent data already, so nothing was restored by itself. To add the backup's: mise run agent-backup:restore"
+fi
 
 connected || connect
 use_repository
@@ -30,6 +38,9 @@ else
   done)
 fi
 
+# Once a restore has finished here, the databases of this machine are its own.
+own_databases=false
+if [ -e "$state/restored" ]; then own_databases=true; else touch "$state/placed"; fi
 rm -f "$state/restored"
 if [ -n "$chosen" ]; then
   AGENT_BACKUP_ONLY_ADD=1 "$(dirname "$0")/backup" || die "nothing was restored, because what is here could not be backed up first"
@@ -38,34 +49,60 @@ fi
 # Whether a program has a file of this directory open.
 in_use() { [ -d "$1" ] && [ -n "$(lsof -t +d "$1" 2>/dev/null)" ]; }
 
-left=0
+staging=$state/restoring
+aside=$state/replaced/$(date +%Y-%m-%dT%H%M%SZ)
+trap 'rm -rf "$staging"' EXIT
+left=()
 for snapshot in $chosen; do
-  databases=$(restic ls --json "$snapshot" |
-    jq -r --arg stage "/$stage/" 'select(.type == "file" and (.path | startswith($stage))).path | ltrimstr($stage)')
-  wanted=()
+  rm -rf "$staging"
+  restic restore "$snapshot" --target "$staging"
+
   while IFS= read -r database; do
     [ -n "$database" ] || continue
     case $database in
     .codex/*) application=Codex directory=~/.codex ;;
     *) application=Orca directory=~/"Library/Application Support/orca" ;;
     esac
+    copy=$staging/$stage/$database
     # A write-ahead log without its database would be applied to the restored one.
     if [ -e ~/"$database" ] || [ -e ~/"$database-wal" ] || [ -e ~/"$database-journal" ]; then
-      say "left alone, because this machine has its own: $database"
-    elif in_use "$directory"; then
-      say "not restored, because $application is open: $database"
-      left=1
-    else
-      wanted+=("/$database")
+      if grep -qxF "$database" "$state/placed" 2>/dev/null || cmp -s "$copy" ~/"$database"; then continue; fi
+      if [ "${usage_replace_databases:-false}" != true ]; then
+        $own_databases || left+=("$database: this machine has one, perhaps empty")
+        continue
+      fi
     fi
-  done <<<"$databases"
-  if [ "${#wanted[@]}" -gt 0 ]; then
-    restic restore "$snapshot:/$stage" --target ~ --overwrite never --include-file <(printf '%s\n' "${wanted[@]}")
+    if in_use "$directory"; then
+      left+=("$database: $application is open")
+      continue
+    fi
+    for file in "$database" "$database-wal" "$database-shm" "$database-journal"; do
+      [ -e ~/"$file" ] || continue
+      mkdir -p "$aside/$(dirname "$file")"
+      mv ~/"$file" "$aside/$file"
+    done
+    mkdir -p "$(dirname ~/"$database")"
+    mv "$copy" ~/"$database"
+    printf '%s\n' "$database" >>"$state/placed"
+  done <<<"$(cd "$staging/$stage" 2>/dev/null && find . -type f | cut -c 3-)"
+  rm -rf "${staging:?}/$stage"
+
+  # The chats have no images, so one that was backed up here never replaces its
+  # original, not even one with an earlier time.
+  if [ -d "$staging/$filtered" ]; then
+    replace=newer
+    [ "$(restic snapshots --json "$snapshot" | jq -r '.[0].hostname')" != "$installation" ] || replace=missing
+    "$lists/put-in-place" "$staging/$filtered" ~ "$replace"
+    rm -rf "${staging:?}/$filtered"
   fi
-  # After the databases, because this also gives their directories the right modes.
-  restic restore "$snapshot" --target ~ --overwrite if-newer --exclude "/$stage"
+  "$lists/put-in-place" "$staging" ~ newer
 done
 
-[ "$left" = 0 ] || die "close the applications named above, then run again: mise run agent-backup:restore"
+[ ! -d "$aside" ] || say "the databases that were here are in $aside"
+if [ "${#left[@]}" -gt 0 ]; then
+  printf 'not restored: %s\n' "${left[@]}" >&2
+  die "the restore is not complete. Close Orca and Codex, then: mise run agent-backup:restore --replace-databases"
+fi
+rm -f "$state/placed"
 touch "$state/restored"
 if [ -n "$chosen" ]; then say "restored"; else say "the repository has nothing to restore"; fi

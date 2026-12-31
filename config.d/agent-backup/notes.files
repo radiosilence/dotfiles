@@ -2,12 +2,9 @@
 .orca/bots
 .claude-personal/projects
 .claude-personal/history.jsonl
-.claude-work/projects
-.claude-work/history.jsonl
 .codex/memories
 .codex/rules
 .codex/history.jsonl
 .codex/session_index.jsonl
-.dotfiles/config.d/mise/config.local.toml
 Library/Application Support/orca/bot-memory-history
 Library/Application Support/orca/orca-profile-index.json

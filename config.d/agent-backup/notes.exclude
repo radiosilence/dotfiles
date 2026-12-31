@@ -4,5 +4,5 @@
 *.sql.gz
 .DS_Store
 # Of the projects, only the memory: the chats are in their own snapshots.
-.claude-*/projects/*/*
-!.claude-*/projects/*/memory
+.claude-personal/projects/*/*
+!.claude-personal/projects/*/memory

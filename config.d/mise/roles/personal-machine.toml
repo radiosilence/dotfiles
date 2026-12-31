@@ -1,5 +1,9 @@
-# The nightly backup of the agents' data. The tasks are in ../tasks/agent-backup, and
-# the lists of what it keeps in config.d/agent-backup.
+# Marks a machine as the owner's own: `mise run personal` adds this role. It turns on
+# the nightly backup of the agents' data, and its restore on a new Mac. NEVER ON A WORK
+# MACHINE: Codex and Orca keep everything in one place, so work done there
+# would be backed up with the rest, and personal data would be restored to it. The
+# tasks refuse to run without this role. They are in ../tasks/agent-backup, and the
+# lists of what is kept in config.d/agent-backup.
 [tools]
 restic = { version = "latest", os = ["macos"] }
 

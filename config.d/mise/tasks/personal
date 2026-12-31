@@ -1,0 +1,34 @@
+#!/usr/bin/env bash
+#MISE description="Mark this machine as the owner's own, which turns on the backup of the agents' data"
+#MISE quiet=true
+#MISE raw=true
+#USAGE flag "--off" help="Take the mark away again"
+# Never on a work machine: see roles/personal-machine.toml.
+set -euo pipefail
+# shellcheck source=config.d/agent-backup/lists.sh
+source ~/.dotfiles/config.d/agent-backup/lists.sh
+cfg=~/.dotfiles/config.d/mise/config.local.toml
+role=roles/personal-machine.toml
+[ -e "$cfg" ] || {
+  echo "there is no config.local.toml yet: run mise bootstrap first" >&2
+  exit 1
+}
+
+if [ "${usage_off:-false}" = true ]; then
+  mise config set -f "$cfg" --remove include "$role"
+  echo "This machine is no longer marked as personal. The backup and the restore refuse to run, and the next upd removes the nightly job."
+  echo "Nothing is deleted: the agents' data, the snapshots and the keys stay, and the backup goes on where it was once the mark is back."
+else
+  if ! "$lists/enabled" && [ -n "$(agent_data)" ]; then
+    echo "This machine already has data of Claude Code, Codex or Orca. All of it is sent to the owner's backup from the first run on, also what was made for work or while the mark was off."
+    if ! read -r -p "Is all of it personal? Type yes to go on: " answer || [ "$answer" != yes ]; then
+      echo "nothing was changed" >&2
+      exit 1
+    fi
+  fi
+  mise config set -f "$cfg" --append include "$role"
+  echo "This machine is marked as personal. That turns on the nightly encrypted backup of the chats and memory of Claude Code, Codex and Orca, and their restore on a new Mac."
+  echo "Next: on a new Mac, sign in to 1Password's CLI and run upd. On the first one, run mise run agent-backup:setup, then upd."
+  # So that the days without the mark do not count as days without a backup.
+  [ ! -e ~/.local/state/agent-backup/host ] || touch ~/.local/state/agent-backup/host
+fi

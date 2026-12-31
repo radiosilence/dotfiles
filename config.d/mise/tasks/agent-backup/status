@@ -12,9 +12,8 @@ if [ ! -e "$state/host" ]; then
 fi
 
 wrong=()
-since=$state/last-success
-[ -e "$since" ] || since=$state/host
-[ -z "$(find "$since" -mmin +4320)" ] || wrong+=("No agent backup has succeeded for three days.")
+# The first is also touched when the machine is marked as personal again.
+[ -n "$(find "$state/host" "$state/last-success" -mmin -4320 2>/dev/null)" ] || wrong+=("No agent backup has succeeded for three days.")
 [ ! -e "$state/failed" ] || wrong+=("The last agent backup did not finish. Its log is ~/Library/Logs/agent-backup.log.")
 size=$(cat "$state/size" 2>/dev/null || echo 0)
 [ "$size" -lt "$size_limit" ] || wrong+=("The agent backup has $(gigabytes "$size") GB, and $(gigabytes "$size_limit") GB is the limit.")
