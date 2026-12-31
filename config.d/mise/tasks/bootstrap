@@ -22,46 +22,28 @@ fail() {
 local_config() {
   local cfg=$dotfiles/config.d/mise/config.local.toml
   [ -e "$cfg" ] && return
+  cp "$cfg.template" "$cfg"
   if [ -f "$dotfiles/dotfiles-roles.yml" ]; then
-    # A missing include breaks every mise command, so unknown roles are dropped.
-    {
-      echo "include = ["
-      sed -n 's/^ *- *\([a-z0-9-]*\).*/\1/p' "$dotfiles/dotfiles-roles.yml" | while read -r role; do
-        if [ -f "$dotfiles/config.d/mise/roles/$role.toml" ]; then
-          echo "  \"roles/$role.toml\","
-        else
-          warn "unknown role '$role' in dotfiles-roles.yml, skipping"
-        fi
-      done
-      echo "]"
-    } >"$cfg"
+    local role
+    for role in $(yq '.roles[]' "$dotfiles/dotfiles-roles.yml"); do
+      # A missing include breaks every mise command, so unknown roles are dropped.
+      if [ -f "$dotfiles/config.d/mise/roles/$role.toml" ]; then
+        mise config set -f "$cfg" --append include "roles/$role.toml" || return 1
+      else
+        warn "unknown role '$role' in dotfiles-roles.yml, skipping"
+      fi
+    done
     rm "$dotfiles/dotfiles-roles.yml"
     ok "roles moved from dotfiles-roles.yml to config.local.toml"
-  else
-    cp "$cfg.template" "$cfg"
-    [ "$(uname)" = Darwin ] && warn "created config.local.toml: enable this machine's roles there and run upd again"
+  elif [ "$(uname)" = Darwin ]; then
+    warn "created config.local.toml: enable this machine's roles there and run upd again"
   fi
   if [ -d "$dotfiles/.claude-work" ]; then
-    cat >>"$cfg" <<'EOF'
-
-[dotfile_groups.claude-work]
-root = ".claude-work"
-target = "~/.claude-work"
-exclude = [".gitignore"]
-
-[dotfile_groups.claude-work.entries]
-"~/.claude-work/skills" = { mode = "symlink" }
-EOF
+    mise config set -f "$cfg" dotfile_groups.claude-work.root .claude-work &&
+      mise config set -f "$cfg" dotfile_groups.claude-work.target '~/.claude-work' &&
+      mise config set -f "$cfg" --type list dotfile_groups.claude-work.exclude .gitignore &&
+      mise config set -f "$cfg" 'dotfile_groups.claude-work.entries."~/.claude-work/skills".mode' symlink
   fi
-}
-
-# A block edit would add a second include on machines that already have this
-# one, which was appended without markers.
-gitconfig_include() {
-  touch ~/.gitconfig
-  grep -q .dotfiles ~/.gitconfig && return
-  printf '\n[include]\npath = ~/.dotfiles/git.d/core.conf\n' >>~/.gitconfig
-  ok "gitconfig include"
 }
 
 claude_code() {
@@ -110,31 +92,9 @@ rosetta() {
   ok "rosetta 2"
 }
 
-# git.d/sign.conf sets the format, program and gpgsign; the identity half is
-# per-machine and lives in ~/.gitconfig, read from 1Password so no key is in
-# the repo.
 git_signing() {
   [ -n "$(git config --global user.signingkey)" ] && return
-  local key email signers
-  key=$(SSH_AUTH_SOCK="$op_sock" ssh-add -L 2>/dev/null | grep -m1 '^ssh-ed25519')
-  if [ -z "$key" ]; then
-    fail "no ed25519 key in the 1Password agent; enable the key for this vault"
-    return
-  fi
-  email=$(op account list --format=json | yq -oy '.[0].email')
-  if [ -z "$email" ] || [ "$email" = "null" ]; then
-    fail "could not read the account email from op"
-    return
-  fi
-  git config --global user.email "$email"
-  git config --global user.signingkey "$key"
-  git config --global tag.gpgsign true
-  # git refuses to verify an SSH signature without a signers file.
-  signers="$HOME/.config/git/allowed_signers"
-  mkdir -p "$(dirname "$signers")"
-  printf '%s %s\n' "$email" "$key" >"$signers"
-  git config --global gpg.ssh.allowedSignersFile "$signers"
-  ok "git signing ($email)"
+  fail "no signing key, so commits fail: copy the git, signer and host entries into config.local.toml from another machine, or fill in the ones in config.local.toml.template, and run upd again"
 }
 
 # The key lives in the 1Password desktop agent, so headless Linux boxes stay
@@ -151,46 +111,18 @@ use_ssh() {
   ok "dotfiles remote switched to $url"
 }
 
-# A block edit can't be macOS-only, and would duplicate the block that older
-# runs appended without markers.
-op_ssh_agent() {
-  grep -q 2BUA8C4S2C.com.1password ~/.ssh/config 2>/dev/null && return
-  printf '\nHost *\n  IdentityAgent "~/Library/Group Containers/2BUA8C4S2C.com.1password/t/agent.sock"\n' >>~/.ssh/config
-  ok "1password ssh agent"
-}
-
-# Homebrew's ssh reads this instead of /etc/ssh/ssh_config, through which macOS
-# sends the locale and NetBird proxies connections to its peers.
-brew_ssh_config() {
-  local cfg=/opt/homebrew/etc/ssh/ssh_config
-  [ -f "$cfg" ] || return 0
-  grep -qxF 'Include /etc/ssh/ssh_config' "$cfg" && return
-  printf '\nInclude /etc/ssh/ssh_config\n' >>"$cfg" || return 1
-  ok "homebrew ssh reads /etc/ssh/ssh_config"
-}
-
 local_config || fail "config.local.toml"
 for f in "$dotfiles/Brewfile.local" ~/Brewfile.local; do
   [ -f "$f" ] && warn "$f is no longer read; move its packages to [bootstrap.packages] in config.local.toml"
 done
-gitconfig_include || fail "gitconfig include"
 claude_code || fail "claude code install"
 
 if [ "$(uname)" = Darwin ]; then
   sudo_reattach || fail "sudo reattach"
   sudo_timeout || fail "sudo timeout"
   rosetta || fail "rosetta 2"
-  git_signing || fail "git signing"
+  git_signing
   use_ssh || fail "dotfiles remote"
-  op_ssh_agent || fail "1password ssh agent"
-  brew_ssh_config || fail "homebrew ssh config"
-elif [ "$(git config --global --includes commit.gpgsign)" = true ] &&
-  ! command -v "$(git config --global --includes gpg.ssh.program)" >/dev/null; then
-  # git.d/sign.conf signs with 1Password's app, which only a Mac has, so every
-  # commit would fail. This is appended because `git config` would write to a
-  # [commit] section above the include, which would then override it.
-  printf '\n[commit]\n\tgpgsign = false\n' >>~/.gitconfig
-  ok "commits are not signed on this machine"
 fi
 
 # Left from when a task generated the completions and sheldon loaded the plugins.

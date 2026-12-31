@@ -23,6 +23,7 @@ jobs:
       - uses: jdx/mise-action@409a78585f16b1cb5a75497118d8054c35839b01 # v5.6.2
       - run: hk check --all
       - run: tests/push-before-test.sh
+      - run: tests/machine-config.sh
       # A runner has none of the tools the files in conf.d are for, as a new
       # machine does not.
       - name: Start zsh with this configuration

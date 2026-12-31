@@ -9,6 +9,9 @@ config.d/mise/config.local.toml
 dotfiles-roles.yml
 Brewfile.local
 
+# Written by `mise bootstrap` on Linux.
+git.d/unsigned.conf
+
 # Zsh compiled files
 *.zwc
 *.bak

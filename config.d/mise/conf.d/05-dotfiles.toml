@@ -10,6 +10,19 @@
 "~/.profile/dotfiles" = { line = ". ~/.dotfiles/profile.sh" }
 "~/.ssh/config" = { permissions = "0600" }
 "~/.ssh/config/dotfiles" = { line = "Include ~/.dotfiles/ssh.d/*.conf" }
+# git.d/sign.conf signs with 1Password's app, which only a Mac has, so every commit
+# would fail elsewhere. ~/.gitconfig comes after it and can turn signing on again.
+"~/.dotfiles/git.d/unsigned.conf" = { content = '''
+[commit]
+gpgsign = false
+
+[tag]
+gpgsign = false
+''', variants = [{ os = "linux" }] }
+# lig reads one file, so its settings and its colours, a copy of the theme's file,
+# are merged into it. git ignores the result.
+"~/.dotfiles/config.d/lig/config.toml/settings" = { source = "~/.dotfiles/config.d/lig/settings.toml", merge = true, prune = true }
+"~/.dotfiles/config.d/lig/config.toml/monokoan" = { source = "~/.dotfiles/config.d/lig/monokoan.toml", merge = true, prune = true }
 # What each radiosilence project is, loaded by every session under the workspace.
 "~/workspace/radiosilence/CLAUDE.md" = { source = "~/.dotfiles/PROJECTS.md" }
 # Codex and Antigravity read Claude Code's instructions, so there is one copy. An
@@ -103,6 +116,20 @@ mode = "0700"
 [bootstrap.directories."~/.gemini"]
 mode = "0700"
 
+# Written to a marked region of ~/.ssh/config, whose other lines stay, because
+# OrbStack writes there too. The hosts are in config.local.toml, since this
+# repository is public. Elsewhere this would replace the agent `ssh -A` forwards.
+[bootstrap.ssh.config."*"]
+identity_agent = "1password"
+os = "macos"
+
+# Homebrew's ssh reads this instead of /etc/ssh/ssh_config, through which macOS
+# sends the locale and NetBird proxies connections to its peers.
+[bootstrap.files."/opt/homebrew/etc/ssh/ssh_config"]
+id = "system"
+block = "Include /etc/ssh/ssh_config"
+os = "macos"
+
 # Homebrew asks before upgrading unless HOMEBREW_NO_ASK is set. Plain --greedy
 # would add `version :latest` casks, which `brew upgrade` reinstalls on every run
 # once their download changes: only `brew install` records the new checksum.
@@ -133,9 +160,14 @@ mise install aube >/dev/null
 '''
 
 [bootstrap.hooks.pre-dotfiles]
-description = "Create ~/.ssh/config private, and turn a linked ~/.cargo back into a directory"
+description = "Create ~/.ssh/config private, include git.d in ~/.gitconfig, and turn a linked ~/.cargo back into a directory"
 run = '''
 [ -e ~/.ssh/config ] || install -m 600 /dev/null ~/.ssh/config
+# [bootstrap.settings.git] would remove any other include. Its step is after this
+# one, so what it writes comes after the include and wins.
+core='~/.dotfiles/git.d/core.conf'
+git config --global --fixed-value --get-all include.path "$core" >/dev/null ||
+  git config --global --add include.path "$core"
 d=~/.dotfiles/config.d/cargo
 if [ "$(readlink ~/.cargo)" = "$d" ]; then
   rm ~/.cargo && mkdir ~/.cargo

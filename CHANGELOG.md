@@ -6,6 +6,8 @@ What changed and why, newest first, in a sentence or two each. The pull requests
 
 ### December
 
+- **The git identity, the SSH hosts and 1Password's agent are declared**, in `config.local.toml` where they are private, and `upd` applies them on every run. The bootstrap task appended them once, so a changed value never reached a machine that had the former one, and hosts were only on the machine they were typed on. A new Mac no longer takes its identity from 1Password: copy the entries from another machine. The README says what a machine set up before can take out.
+- **`mise run monokoan` edits no file with `sed`.** mise sets the pin in `mise.toml`, and merges lig's settings and colours, now separate files, into the configuration lig reads.
 - **The Monokai Pro themes are gone** from Ghostty and Herdr, and Zed no longer installs Zedokai. monokōan replaced them.
 - **The theme is written monokōan**, in lower case and with its macron, where a person reads it. Ghostty, Herdr, Helix, btop, bat and Codex show a theme's file name, so their files and settings have it too. Identifiers stay `monokoan`. `upd` removes the links under the former names.
 - **`mise run monokoan` updates the theme by itself.** It moves the pin to the newest commit, replaces the copies, deletes those with a former name and applies the result. The commit had to be looked up and written by hand, and Orca's plugin was never updated, because Orca keeps to the commit it installed.
