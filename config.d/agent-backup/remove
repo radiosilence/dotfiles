@@ -43,7 +43,7 @@ finish() {
   trap '' INT TERM HUP
   trap - EXIT
   # First, so that a run after a stop knows that this machine has no data any more.
-  rm -f "$state/restored" "$state/placed" "$state/accepted" "$state/last-success" "$state/size" "$state/failed"
+  rm -f "$state/restored" "$state/placed" "$state/accepted" "$state/last-success" "$state/size" "$state/failed" "$ending"
   "$removal" delete "$1" "$left_behind" || die "not everything was removed. To go on: mise run personal --off"
   say "the agents' data was removed from this machine"
   unmark
@@ -57,6 +57,7 @@ for aside in "$removing"/*; do
     finish "$aside"
   fi
   "$removal" back "$aside" || die "nothing was removed, but not everything is back in its place"
+  rm -f "$removed"
   say "a removal was interrupted before it was confirmed, and everything is back in its place"
 done
 
@@ -78,7 +79,8 @@ say "This removes the chats, memory and databases of Claude Code, Codex and Orca
 say "Chats come back without their screenshots and other images. The backup never had those, so they are lost for good."
 ask yes "Type yes to back up and go on, or anything else to stop:" || die "nothing was removed"
 
-aside=$removing/$(date +%Y-%m-%dT%H%M%SZ)
+stamp=$(date +%Y-%m-%dT%H%M%SZ)
+aside=$removing/$stamp
 # bash 3.2 gives a trap the status 0 after some fatal errors, so it does not say which.
 # shellcheck disable=SC2329 # the trap calls it
 give_up() {
@@ -88,23 +90,22 @@ give_up() {
   if [ -d "$aside" ]; then
     "$removal" back "$aside" || die "nothing was removed, but not everything is back in its place. Try again: mise run personal --off"
   fi
+  rm -f "$removed"
   echo "nothing was removed, and everything is in its place" >&2
   # Without a network this takes long. If it is stopped, the next backup does it.
   trap 'exit 1' INT TERM HUP
-  # shellcheck disable=SC2046 # a list of IDs
-  unprotect $(protected_here 2>/dev/null | cut -d ' ' -f 1) 2>/dev/null || true
+  end_protection 2>/dev/null || true
   exit 1
 }
 trap give_up EXIT
 trap 'exit 1' INT TERM HUP
 
-# Of a removal that was given up without a network.
-given_up=$(protected_here | cut -d ' ' -f 1)
-# shellcheck disable=SC2086 # a list of IDs
-unprotect $given_up
+end_protection
+# For when this is given up, or killed. It goes before the removal is confirmed.
+printf "off-$stamp %s\n" "${sets[@]}" >"$ending"
 started=$("$removal" now)
-AGENT_BACKUP_PROTECT=1 ~/.dotfiles/config.d/mise/tasks/agent-backup/backup
-snapshots=$(protected_here)
+AGENT_BACKUP_PROTECT=off-$stamp ~/.dotfiles/config.d/mise/tasks/agent-backup/backup
+snapshots=$(protected_by "off-$stamp")
 [ -n "$snapshots" ] || die "the backup has no data"
 mkdir -p "$aside"
 say "reading the backup back"
@@ -121,7 +122,8 @@ ask remove "Everything is in the backup and nothing is deleted yet. Type remove 
   exit 1
 # The answer may have taken hours.
 "$removal" unchanged "$aside"
-[ "$(protected_here)" = "$snapshots" ] || die "the backup cannot be reached, or its snapshots have changed"
-printf '%s\n' "$snapshots" >"$removed"
+[ "$(protected_by "off-$stamp")" = "$snapshots" ] || die "the backup cannot be reached, or its snapshots have changed"
+"$removal" record "$removed" "off-$stamp" "$snapshots"
+rm -f "$ending"
 "$removal" confirm "$aside"
 finish "$aside"

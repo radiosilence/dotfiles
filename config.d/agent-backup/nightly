@@ -2,9 +2,19 @@
 # What launchd runs. The check reports a failed backup too, and if mise itself does
 # not work, its error is what the notification shows.
 enabled=~/.dotfiles/config.d/agent-backup/enabled
+notify() {
+  printf '%s\n' "$1"
+  osascript -e 'on run argv' -e 'display notification (item 1 of argv) with title "Agent backup"' -e 'end run' "$1"
+}
+# Ends quietly without the role, and not if that could not be told.
 marked() {
-  mise exec -- "$enabled" && return
-  echo "agent-backup: this machine does not have the role personal-machine, so nothing was backed up"
+  # A tool that cannot be installed is no reason not to know.
+  wrong=$(MISE_EXEC_AUTO_INSTALL=false mise exec -- "$enabled" 2>&1)
+  case $? in
+  0) return ;;
+  3) echo "agent-backup: this machine does not have the role personal-machine, so nothing was backed up" ;;
+  *) notify "It could not be checked whether this machine has the role personal-machine, so nothing was backed up. $wrong" ;;
+  esac
   exit
 }
 marked
@@ -12,5 +22,4 @@ caffeinate -i mise run agent-backup:backup
 # It may have waited for the removal of the agents' data, which takes the role away.
 marked
 wrong=$(mise run agent-backup:status --check 2>&1) && exit
-printf '%s\n' "$wrong"
-osascript -e 'on run argv' -e 'display notification (item 1 of argv) with title "Agent backup"' -e 'end run' "$wrong"
+notify "$wrong"

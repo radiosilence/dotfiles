@@ -10,12 +10,18 @@
   removal confirm DIR             from here on, the removal is finished, not undone
   removal back DIR                undoes `move`, wherever it stopped
   removal delete DIR RECORD       deletes what is listed, and records what stays
+  removal record FILE NAME SNAPSHOTS
+                                  writes which snapshots hold what is removed, and
+                                  reads it back
+  removal read-record FILE        prints that: the name, then `SET ID TIME` a line, with
+                                  `-` for a set that had no data
   removal new RECORD              prints what came after that record
 
 Nothing is deleted or moved by a pattern: only the paths in list.json, each of which
 is in a snapshot, or is the write-ahead log of a database that is.
 """
 
+import fcntl
 import fnmatch
 import functools
 import glob
@@ -289,12 +295,28 @@ def snapshot_files(snapshot):
     return files, directories
 
 
+def to_disk(file):
+    # On macOS fsync leaves it in the disk's own cache, which a power loss empties.
+    if hasattr(fcntl, "F_FULLFSYNC"):
+        try:
+            fcntl.fcntl(file, fcntl.F_FULLFSYNC)
+            return
+        except OSError:
+            pass  # Not every volume has it.
+    os.fsync(file)
+
+
 def write(path, text):
     with open(path + ".partial", "w", errors="surrogateescape") as file:
         file.write(text)
         file.flush()
-        os.fsync(file.fileno())
+        to_disk(file.fileno())
     os.replace(path + ".partial", path)
+    directory = os.open(os.path.dirname(path), os.O_RDONLY)
+    try:
+        to_disk(directory)
+    finally:
+        os.close(directory)
 
 
 def size_of(number):
@@ -588,7 +610,52 @@ def new(record):
         print("\n".join(newer_than(json.load(file))))
 
 
+def read_record(path):
+    """The record of a removal, if it is whole. Every set is in it, so that one that is
+    missing is not taken for one that had no data."""
+    try:
+        with open(path) as file:
+            record = json.load(file)
+        if set(record) != {"removal", "sets"} or set(record["sets"]) != set(SETS):
+            raise ValueError
+        if not re.fullmatch(r"off-[0-9TZ-]+", record["removal"]) or not any(record["sets"].values()):
+            raise ValueError
+        for snapshot in record["sets"].values():
+            if snapshot is None:
+                continue
+            if set(snapshot) != {"id", "time"} or not re.fullmatch(r"[0-9a-f]{64}", snapshot["id"]):
+                raise ValueError
+            if not re.fullmatch(r"\d{4}-\d\d-\d\dT\d\d:\d\d:\d\d[0-9.]*(Z|[+-]\d\d:\d\d)", snapshot["time"]):
+                raise ValueError
+        return record
+    except FileNotFoundError:
+        raise Refused(f"the record {path} is missing")
+    except (ValueError, TypeError, KeyError, AttributeError):
+        raise Refused(f"the record {path} is damaged")
+
+
+def record(path, name, snapshots):
+    sets = dict.fromkeys(SETS)
+    for line in snapshots.splitlines():
+        identity, kind, when = line.split(" ")
+        if kind not in sets or sets[kind]:
+            raise Refused(f"the backup has an unexpected snapshot, {identity}")
+        sets[kind] = {"id": identity, "time": when}
+    write(path, json.dumps({"removal": name, "sets": sets}, indent=2) + "\n")
+    if read_record(path) != {"removal": name, "sets": sets}:
+        raise Refused(f"the record {path} could not be written")
+
+
+def print_record(path):
+    found = read_record(path)
+    print(found["removal"])
+    for name, snapshot in found["sets"].items():
+        print(name, snapshot["id"] if snapshot else "-", snapshot["time"] if snapshot else "-")
+
+
 COMMANDS = {
+    "record": record,
+    "read-record": print_record,
     "idle": idle,
     "now": lambda: print(time.time_ns()),
     "read-back": read_back,

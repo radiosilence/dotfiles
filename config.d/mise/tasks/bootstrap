@@ -83,7 +83,13 @@ use_ssh() {
 # and listing the accounts, which raises none, comes first.
 agent_backup() {
   local later="Later: mise run agent-backup:restore"
-  if ! "$dotfiles/config.d/agent-backup/enabled"; then
+  local code=0
+  "$dotfiles/config.d/agent-backup/enabled" || code=$?
+  if [ "$code" != 0 ] && [ "$code" != 3 ]; then
+    warn "it could not be checked whether this machine has the role personal-machine, so the agent backup was left as it is"
+    return
+  fi
+  if [ "$code" = 3 ]; then
     [ ! -e ~/Library/LaunchAgents/dev.mise.agent-backup.plist ] ||
       mise bootstrap services remove agent-backup ||
       warn "the nightly agent backup could not be removed"

@@ -428,8 +428,9 @@ no_role() {
   chmod +x "$home/bin"/*
   touch "$home/calls"
   without_role() {
-    env -i HOME="$home" TMPDIR="$home/tmp" PATH="$home/bin:$tmp/bin:$jq_dir:/usr/bin:/bin:/usr/sbin:/sbin" \
-      usage_jaritanet=/nowhere usage_check=false "$@" >"$tmp/work.log" 2>&1 </dev/null
+    # From there, because mise reads the configuration of the directories above.
+    (cd "$home" && env -i HOME="$home" TMPDIR="$home/tmp" PATH="$home/bin:$tmp/bin:$jq_dir:/usr/bin:/bin:/usr/sbin:/sbin" \
+      usage_jaritanet=/nowhere usage_check=false "$@") >"$tmp/work.log" 2>&1 </dev/null
   }
   for name in setup backup restore status restic; do
     if without_role "$home/.dotfiles/config.d/mise/tasks/agent-backup/$name"; then is "no role: $name" accepted refused; fi
@@ -628,7 +629,7 @@ off_and_on() {
   is 'off: files that stay' "$(cd "$home" && find .claude-personal .codex .orca "$orca" ! -type d | sort | tr '\n' ' ')" \
     ".claude-personal/.credentials.json .claude-personal/file-history/one $project/chat/subagents/agent.jsonl $project/chat/tool-results/result.txt .codex/auth.json .orca/bots/one/db.dump .orca/bots/two/code $orca/account.json.enc $orca/agy-sessions/a b/brain/shot.png "
   is 'off: work data' "$(cat "$home/.claude-work/projects/-work/chat.jsonl" "$home/.claude-work/history.jsonl" | tr '\n' ' ')" 'work chat work history '
-  is 'off: copies of chats and databases' "$(find "$home/.cache/agent-backup" "$home/.local/state/agent-backup" -type f | sed 's|.*/||' | sort | tr '\n' ' ')" 'host left-behind lock removed '
+  is 'off: copies of chats and databases' "$(find "$home/.cache/agent-backup" "$home/.local/state/agent-backup" -type f | sed 's|.*/||' | sort | tr '\n' ' ')" 'host left-behind lock removed.json '
   is 'off: keychain' "$(ls "$home/store/keychain")" ''
   is 'off: 1Password' "$(find "$home/store/op" -type f | wc -l | tr -d ' ')" 5
   is 'off: role' "$(grep -c personal-machine "$home/.dotfiles/config.d/mise/config.local.toml" || true)" 0
@@ -714,12 +715,11 @@ off_incomplete() {
   old_mac other-notes
   run other-notes gone.repository backup
   if on_mac gone "$tmp/gone/.dotfiles/config.d/mise/tasks/agent-backup/restore"; then is 'gone' accepted refused; fi
-  is 'gone: said' "$(grep -c "no snapshot of this machine's notes any more" "$tmp/gone.log")" 1
+  is 'gone: said' "$(grep -c "the backup has no notes of the removal" "$tmp/gone.log")" 1
   is 'gone: nothing restored' "$(ls "$tmp/gone/.codex/sessions" "$tmp/gone/.local/state/agent-backup/restored" 2>/dev/null || true)" ''
   is 'gone: protected' "$(tagged gone.repository)" 2
-  sed -i.bak '/ notes,/d' "$tmp/gone/.local/state/agent-backup/removed"
-  on_mac gone "$tmp/gone/.dotfiles/config.d/mise/tasks/agent-backup/restore" || is 'given up: restore' "$(cat "$tmp/gone.log")" ''
-  is 'given up: the rest' "$(cat "$tmp/gone/.codex/sessions/2026/rollout.jsonl") $(ls "$tmp/gone/.orca/bots/one/MEMORY.md" 2>/dev/null)" 'session '
+  on_mac gone usage_without=notes "$tmp/gone/.dotfiles/config.d/mise/tasks/agent-backup/restore" || is 'without notes' "$(cat "$tmp/gone.log")" ''
+  is 'without notes: the rest' "$(cat "$tmp/gone/.codex/sessions/2026/rollout.jsonl") $(ls "$tmp/gone/.orca/bots/one/MEMORY.md" 2>/dev/null)" 'session '
 
   # The nightly job waited for a removal, which took the role away.
   # shellcheck disable=SC2016 # for the stand-ins to expand
@@ -730,6 +730,94 @@ off_incomplete() {
   chmod +x "$home/bin/caffeinate" "$home/bin/osascript"
   on_mac lacking "$home/.dotfiles/config.d/agent-backup/nightly" || is 'nightly after a removal' "$(cat "$home.log")" ''
   is 'nightly after a removal: no notification' "$(cat "$home/store/calls" 2>/dev/null || true)" ''
+  # What cannot be told is not the same as no role.
+  echo 'include = [' >"$home/.dotfiles/config.d/mise/config.local.toml"
+  on_mac lacking "$home/.dotfiles/config.d/agent-backup/nightly" || is 'nightly, unreadable' "$(cat "$home.log")" ''
+  is 'nightly, unreadable: notification' "$(grep -c 'could not be checked' "$home/store/calls")" 1
+  if off lacking yes,remove; then is 'off, unreadable' accepted refused; fi
+  is 'off, unreadable: said' "$(grep -c 'could not be checked' "$home.log")" 1
+  rm "$home/store/calls"
+  printf '#!/bin/sh\necho "mise is broken" >&2\nexit 1\n' >"$home/bin/mise"
+  on_mac lacking "$home/.dotfiles/config.d/agent-backup/nightly" || is 'nightly, broken mise' "$(cat "$home.log")" ''
+  is 'nightly, broken mise: notification' "$(grep -c 'mise is broken' "$home/store/calls")" 1
+}
+
+# damaged NAME SHELL MESSAGE: after a removal, SHELL is run on what the machine knows of
+# it. Nothing is restored by itself then, and all of it can be restored by name.
+damaged() {
+  local mac=damaged-$1 restore state
+  copy_of damaged "$mac"
+  state=$tmp/$mac/.local/state/agent-backup
+  restore=$tmp/$mac/.dotfiles/config.d/mise/tasks/agent-backup/restore
+  (cd "$state" && eval "$2")
+  local before
+  before=$(contents "$mac")
+  local new
+  for new in true false; do
+    # Without left-behind, what stayed counts as data that is here already.
+    if [ "$1 $new" = 'both-gone true' ]; then
+      if on_mac "$mac" usage_new_machine=true "$restore"; then is "$1: restore" accepted refused; fi
+      is "$1: by itself" "$(grep -c 'has agent data already' "$tmp/$mac.log")" 1
+      continue
+    fi
+    if on_mac "$mac" usage_new_machine="$new" "$restore"; then is "$1: restore" accepted refused; fi
+    is "$1: said" "$(grep -c "$3" "$tmp/$mac.log") $(grep -c 'restore --removal NAME' "$tmp/$mac.log")" '1 1'
+    is "$1: nothing restored" "$(contents "$mac" | grep -vE '^(access-key-id|password|repository|secret-access-key)$')" "$before"
+    is "$1: protected" "$(tagged "$mac.repository")" 3
+  done
+  # A backup does not end the protection either.
+  on_mac "$mac" "${restore%restore}backup" || true
+  is "$1: protected after a backup" "$(tagged "$mac.repository")" 3
+  on_mac "$mac" usage_removal=list "$restore" || is "$1: list" "$(cat "$tmp/$mac.log")" ''
+  is "$1: list" "$(grep -c "$damaged_name of damaged-1: chats, databases, notes" "$tmp/$mac.log")" 1
+  on_mac "$mac" usage_removal="$damaged_name" "$restore" || is "$1: by name" "$(cat "$tmp/$mac.log")" ''
+  is "$1: by name: all is back" "$(contents "$mac" | grep -v 'images.jsonl\|/skills ')" "$damaged_before"
+  is "$1: by name: protection" "$(tagged "$mac.repository")" 0
+}
+off_damaged() {
+  personal_mac damaged r15
+  local home=$tmp/damaged mac state
+  damaged_before=$(contents damaged | grep -v 'images.jsonl\|/skills ')
+  off_done damaged
+  on_mac damaged usage_off=false "$home/.dotfiles/config.d/mise/tasks/personal" </dev/null || is 'damaged: on' "$(cat "$home.log")" ''
+  damaged_name=$(jq -r .removal "$home/.local/state/agent-backup/removed.json")
+  is 'record' "$(jq -c '.sets | map_values(.id | length)' "$home/.local/state/agent-backup/removed.json")" '{"notes":64,"chats":64,"databases":64}'
+
+  each damaged missing 'rm removed.json' 'is missing'
+  each damaged empty ': >removed.json' 'is damaged'
+  each damaged truncated 'head -c 150 removed.json >x; mv x removed.json' 'is damaged'
+  each damaged malformed 'jq "del(.sets.chats)" removed.json >x; mv x removed.json' 'is damaged'
+  each damaged wrong-id 'jq ".sets.chats.id = \"1\"" removed.json >x; mv x removed.json' 'is damaged'
+  each damaged lacks-a-set 'jq ".sets.databases = null" removed.json >x; mv x removed.json' 'lacks the databases'
+  each damaged both-gone 'rm removed.json left-behind' 'the record of it is gone'
+  each_done
+
+  # The whole directory is gone, so this is a new machine for the backup. It gets the
+  # newest of everything, and the protection stays.
+  copy_of damaged lost
+  rm -r "$tmp/lost/.local/state/agent-backup"
+  if on_mac lost usage_new_machine=true "$tmp/lost/.dotfiles/config.d/mise/tasks/agent-backup/restore"; then is 'lost state: by itself' accepted refused; fi
+  on_mac lost "$tmp/lost/.dotfiles/config.d/mise/tasks/agent-backup/restore" || is 'lost state' "$(cat "$tmp/lost.log")" ''
+  is 'lost state: all is back' "$(contents lost | grep -v 'images.jsonl\|/skills ')" "$damaged_before"
+  is 'lost state: said' "$(grep -c "$damaged_name of damaged-1: chats, databases, notes" "$tmp/lost.log")" 1
+  on_mac lost "$tmp/lost/.dotfiles/config.d/mise/tasks/agent-backup/backup" || is 'lost state: backup' "$(cat "$tmp/lost.log")" ''
+  is 'lost state: protected' "$(tagged lost.repository)" 3
+
+  # A set that is given up stays in the backup, also after later backups and removals.
+  copy_of damaged part
+  mac=$tmp/part/.dotfiles/config.d/mise/tasks/agent-backup
+  if on_mac part usage_without=chat "$mac/restore"; then is 'without an unknown set' accepted refused; fi
+  on_mac part usage_without='chats' "$mac/restore" || is 'without chats' "$(cat "$tmp/part.log")" ''
+  is 'without chats: said' "$(grep -c "not restored: chats. .* part of $damaged_name" "$tmp/part.log")" 1
+  is 'without chats: restored' "$(ls "$tmp/part/.orca/bots/one/MEMORY.md" "$tmp/part/$project/chat.jsonl" 2>/dev/null)" "$tmp/part/.orca/bots/one/MEMORY.md"
+  file "$tmp/part/.codex/sessions/later.jsonl" later
+  on_mac part "$mac/backup" || is 'without chats: backup' "$(cat "$tmp/part.log")" ''
+  is 'without chats: protected' "$(restic part.repository snapshots --json --tag off | jq -c 'map(.tags[0])')" '["chats"]'
+  off_done part
+  is 'without chats, off again: protected' "$(tagged part.repository)" 4
+  on_mac part usage_off=false "${mac%/agent-backup}/personal" </dev/null || is 'without chats: on' "$(cat "$tmp/part.log")" ''
+  on_mac part "$mac/restore" || is 'without chats: restore' "$(cat "$tmp/part.log")" ''
+  is 'without chats, on again' "$(cat "$tmp/part/.codex/sessions/later.jsonl") $(tagged part.repository)" 'later 1'
 }
 
 # copy_of FROM NAME: a machine and its repository, copied, so that cases can run at the
@@ -909,7 +997,7 @@ PYTHON
   copy_of cut finished
   off_done finished
   after=$(contents finished)
-  for at in now read-back read-back:replace:1 read-back:replace:2 move move:rename:1 move:rename:4 compare left unchanged confirm back:rename:3 back:unlink:9 back:rmdir:2; do
+  for at in now read-back read-back:replace:1 read-back:replace:2 move move:rename:1 move:rename:4 compare left unchanged record record:replace:1 confirm back:rename:3 back:unlink:9 back:rmdir:2; do
     each killed_at "$at" back "$before"
   done
   for at in delete delete:replace:1 delete:unlink:1 delete:unlink:4 delete:rmdir:2 keychain role; do
@@ -923,7 +1011,7 @@ PYTHON
 }
 
 # They share nothing, so they run at the same time. Arguments name the only ones to run.
-[ $# -gt 0 ] || set -- repeated new_machine empty_machine busy failures setup no_role killed off_and_on off_refused off_changed off_killed off_incomplete
+[ $# -gt 0 ] || set -- repeated new_machine empty_machine busy failures setup no_role killed off_and_on off_refused off_changed off_killed off_incomplete off_damaged
 for group in "$@"; do
   (
     "$group"

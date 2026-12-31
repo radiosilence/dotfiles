@@ -12,12 +12,12 @@ role=roles/personal-machine.toml
 ~/.dotfiles/config.d/mise/steps/local-config.sh
 
 if [ "${usage_off:-false}" = true ]; then
-  ! "$lists/enabled" || exec "$lists/remove"
+  ! marked || exec "$lists/remove"
   mkdir -p ~/.local/state/dotfiles
   touch ~/.local/state/dotfiles/personal-machine
   echo "This machine is not marked as personal, so no data was removed. The next upd removes the links to the owner's agent files, if there are any, and Claude Code then uses ~/.claude."
 else
-  if ! "$lists/enabled" && [ -n "$(agent_data)" ]; then
+  if ! marked && [ -n "$(agent_data)" ]; then
     echo "This machine has data of Claude Code, Codex or Orca that did not come from the owner's backup. All of it is sent there from the first run on, also what was made for work or while the mark was off."
     if ! read -r -p "Is all of it personal? Type yes to go on: " answer || [ "$answer" != yes ]; then
       echo "nothing was changed" >&2

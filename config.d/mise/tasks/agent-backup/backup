@@ -70,7 +70,7 @@ for set in "${sets[@]}"; do
   # may have lost something when one begins, so a restore prefers other snapshots.
   tags=$set
   [ -z "${AGENT_BACKUP_ONLY_ADD:-}" ] && [ -e "$state/restored" ] || tags+=,before-restore
-  [ -z "${AGENT_BACKUP_PROTECT:-}" ] || tags+=,$protected
+  [ -z "${AGENT_BACKUP_PROTECT:-}" ] || tags+=,$protected,$AGENT_BACKUP_PROTECT
   # A restore never chooses one that lacks some chats.
   $complete || tags+=,incomplete
   (cd ~ && restic backup --quiet --retry-lock 1h --host "$installation" --tag "$tags" --group-by host,tags \
@@ -86,12 +86,8 @@ fi
 
 # Locks of runs that were killed. It leaves those that are in use.
 restic unlock --quiet
-# Everything is here, so these are of a removal that was given up.
-if [ -e "$state/restored" ]; then
-  given_up=$(protected_here | cut -d ' ' -f 1)
-  # shellcheck disable=SC2086 # a list of IDs
-  unprotect $given_up
-fi
+# Of a removal that was given up, or was restored, when there was no network.
+[ ! -e "$state/restored" ] || end_protection
 for set in "${sets[@]}"; do
   # A machine that lost its data must not push the snapshots that have it out. What
   # is compared begins with the last size that was accepted.

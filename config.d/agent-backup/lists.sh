@@ -14,6 +14,20 @@ matches() {
   done <<<"$(patterns "$1")"
 }
 
+# Whether this machine has the role. It ends the script if that cannot be told.
+marked() {
+  local code=0
+  "$lists/enabled" || code=$?
+  case $code in
+  0) ;;
+  3) return 1 ;;
+  *)
+    echo "refused: it could not be checked whether this machine has the role personal-machine, in config.d/mise/config.local.toml" >&2
+    exit 1
+    ;;
+  esac
+}
+
 # What stayed on the lists' places when `mise run personal --off` removed the rest.
 left_behind=~/.local/state/agent-backup/left-behind
 

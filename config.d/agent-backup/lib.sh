@@ -13,10 +13,14 @@ state=~/.local/state/agent-backup
 # Where `remove` puts what it is about to delete.
 removing=$state/removing
 # The tag of the snapshots that hold what was removed from a machine. No retention
-# applies to them until that machine has all of it back.
+# applies to them until that machine has them back. Those of one removal also share the
+# tag `off-TIME`, from which a removal can be restored if the record of it is lost.
 protected=off
-# Those snapshots, as `protected_here` prints them. It is here while they are not restored.
-removed=$state/removed
+# The record of the removal that this machine has not taken back. See `removal record`.
+removed=$state/removed.json
+# Whose protection ends, as `off-TIME SET` a line. `end_protection` does it, and the next
+# backup if there was no network. Whatever is not named there stays protected.
+ending=$state/unprotect
 # Where the copies of databases are in a snapshot, below its root: a path from the home.
 stage=.local/state/agent-backup/databases
 # Where the chats without their images are, here and in a snapshot.
@@ -35,7 +39,7 @@ die() {
 }
 
 # Before anything else, so that a machine without the role reads no key.
-"$lists/enabled" || die "refused: this machine does not have the role personal-machine (mise run personal), and it is never for a work machine"
+marked || die "refused: this machine does not have the role personal-machine (mise run personal), and it is never for a work machine"
 
 # Runs the task again under a lock that its end releases, however it ends, so that
 # only one at a time uses the copies of the databases and the repository.
@@ -56,15 +60,23 @@ refuse_unfinished_removal() {
     die "a removal was interrupted. To put everything back, or to finish it if it was confirmed: mise run personal --off"
 }
 
-# Gives the snapshots with these IDs the usual retention.
-unprotect() {
-  [ $# = 0 ] || restic tag --quiet --retry-lock 1h --remove "$protected" "$@" >/dev/null
+# Gives what `$ending` names the usual retention.
+end_protection() {
+  [ -e "$ending" ] || return 0
+  local ids
+  ids=$(restic snapshots --json --retry-lock 1h --host "$installation" --tag "$protected" |
+    jq -r --rawfile ending "$ending" '
+      ($ending | split("\n") | map(split(" ") | select(length == 2 and (.[0] | startswith("off-"))))) as $named
+      | .[] | select(.tags as $tags | any($named[]; . - $tags == [])).id') || return
+  # shellcheck disable=SC2086 # a list of IDs
+  [ -z "$ids" ] || restic tag --quiet --retry-lock 1h --remove "$protected" $ids >/dev/null || return
+  rm -f "$ending"
 }
 
-# The protected snapshots of this installation: `ID set,off TIME` a line, the newest last.
-protected_here() {
-  restic snapshots --json --retry-lock 1h --host "$installation" --tag "$protected" |
-    jq -r 'sort_by(.time)[] | "\(.id) \(.tags | join(",")) \(.time)"'
+# The protected snapshots of one removal from this machine: `ID SET TIME` a line.
+protected_by() {
+  restic snapshots --json --retry-lock 1h --host "$installation" --tag "$protected,$1" |
+    jq -r --args 'sort_by(.time)[] | "\(.id) \(.tags - (.tags - $ARGS.positional) | join(",")) \(.time)"' "${sets[@]}"
 }
 
 from_keychain() { security find-generic-password -s agent-backup -a "$1" -w 2>/dev/null; }
