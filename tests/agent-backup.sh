@@ -142,6 +142,7 @@ repeated() {
 new_machine() {
   restic r2 init -q
   old_mac source
+  file "$tmp/source/$project/both.jsonl" later 202602010000
   run source r2 backup
 
   # Set up, and backed up at night, before anything was restored.
@@ -149,13 +150,16 @@ new_machine() {
   file "$tmp/new/.claude-personal/history.jsonl" 'its own history'
   file "$tmp/new/$project/memory/fact.md" 'older fact' 202501010000
   file "$tmp/new/$project/memory/own.md" 'only here'
+  file "$tmp/new/$project/both.jsonl" 'with images' 202601010000
   run new r2 backup
   run new r2 restore
   local home=$tmp/new
   is 'missing file' "$(cat "$home/.orca/bots/one/MEMORY.md")" 'bot memory'
   is 'link' "$(readlink "$home/.orca/bots/one/link.md")" MEMORY.md
   is 'older local file' "$(cat "$home/$project/memory/fact.md")" 'a fact'
-  is 'newer local file' "$(cat "$home/.claude-personal/history.jsonl")" 'its own history'
+  is 'newer history: merged' "$(tr '\n' ',' <"$home/.claude-personal/history.jsonl")" 'history,its own history,'
+  is 'newer chat in the backup: kept' "$(cat "$home/$project/both.jsonl")" 'with images'
+  is 'newer chat in the backup: said' "$(grep -c '^kept.*both.jsonl' "$tmp/new.log")" 1
   is 'file only here' "$(cat "$home/$project/memory/own.md")" 'only here'
   is 'chat' "$(cat "$home/$project/chat.jsonl")" 'a chat'
   is 'databases' "$(rows "$home/$orca/bot-items.sqlite") $(rows "$home/$orca/agy-sessions/a b/conversations/c.db") $(rows "$home/.codex/state_5.sqlite")" '1 1 1'
@@ -163,9 +167,22 @@ new_machine() {
   is 'no copies left in the home' "$(ls "$home/.local/state/agent-backup/databases" 2>/dev/null || true)" ''
   is 'marked as restored' "$(ls "$home/.local/state/agent-backup/restored")" "$home/.local/state/agent-backup/restored"
 
+  sqlite3 "$home/$orca/bot-items.sqlite" "INSERT INTO t VALUES ('new')"
+  # One that fails does not take the databases that are here for another machine's.
+  if task new r2 restore 0000000000; then is 'no such snapshot' accepted refused; fi
+  is 'no such snapshot: said' "$(grep -c 'no snapshot 0000000000' "$tmp/new.log")" 1
+  # A file in the place of a directory is named, and the rest is restored.
+  rm -r "$home/.orca/bots/one" "$home/$project/chat.jsonl"
+  file "$home/.orca/bots/one" 'a file'
+  if task new r2 restore; then is 'file for a directory' accepted refused; fi
+  is 'file for a directory: named' "$(grep -c 'not restored: .*/.orca/bots/one is not a directory' "$tmp/new.log")" 1
+  is 'file for a directory: the rest' "$(cat "$home/$project/chat.jsonl")" 'a chat'
+  is 'after failures: databases' "$(grep -c 'perhaps empty\|replace-databases' "$tmp/new.log")" 0
+  rm "$home/.orca/bots/one"
+  run new r2 restore
+
   # Again, with changes made since: they stay, and what was replaced is in a snapshot.
   file "$home/.orca/bots/one/MEMORY.md" 'edited here'
-  sqlite3 "$home/$orca/bot-items.sqlite" "INSERT INTO t VALUES ('new')"
   run new r2 restore
   is 'second restore: edited file' "$(cat "$home/.orca/bots/one/MEMORY.md")" 'edited here'
   is 'second restore: database' "$(rows "$home/$orca/bot-items.sqlite")" 2
@@ -204,6 +221,13 @@ empty_machine() {
   new_machine=true run fresh r3 restore
   is 'machine without data' "$(cat "$tmp/fresh/$project/chat.jsonl")" 'a chat'
 
+  # Too little space.
+  mkdir "$tmp/fresh/bin"
+  printf '#!/bin/sh\nprintf "x\\nx 1 1 1000 1%%%% /\\n"\n' >"$tmp/fresh/bin/df"
+  chmod +x "$tmp/fresh/bin/df"
+  if (sql_dir=$tmp/fresh/bin:$sql_dir && task fresh r3 restore); then is 'too little space' accepted refused; fi
+  is 'too little space: said' "$(grep -c 'too little free space' "$tmp/fresh.log")" 1
+
   # Nothing to restore from.
   restic r4 init -q
   new_home alone
@@ -238,6 +262,20 @@ failures() {
   run failing r6 backup
   check=true run failing r6 status
   is 'healthy' "$(cat "$tmp/failing.log")" ''
+  # A chat that cannot be read: the snapshot is not one to restore from.
+  chmod 000 "$tmp/failing/$project/chat.jsonl"
+  touch "$tmp/failing/.cache/agent-backup/chats/$project/chat.jsonl"
+  if task failing r6 backup; then is 'unreadable chat' unnoticed noticed; fi
+  is 'unreadable chat: tag' "$(count r6 chats,incomplete)" 1
+  new_home other
+  run other r6 restore
+  is 'unreadable chat: not chosen' "$(grep -c "restoring snapshot $(restic r6 snapshots --json --tag incomplete | jq -r '.[0].short_id')" "$tmp/other.log")" 0
+  is 'unreadable chat: restored' "$(cat "$tmp/other/$project/chat.jsonl")" 'a chat'
+  restic r6 forget -q "$(restic r6 snapshots --json --tag chats | jq -r 'map(select(.tags | index("incomplete") or index("before-restore") | not))[0].id')"
+  new_home another
+  if task another r6 restore; then is 'only incomplete chats' unnoticed noticed; fi
+  is 'only incomplete chats: said' "$(grep -c 'chats: every snapshot lacks some' "$tmp/another.log")" 1
+  chmod 600 "$tmp/failing/$project/chat.jsonl"
   if task failing none backup; then is 'no repository' accepted refused; fi
   if check=true task failing r6 status; then is 'failed backup' unnoticed noticed; fi
   is 'failed backup: said' "$(grep -c 'did not finish' "$tmp/failing.log")" 1

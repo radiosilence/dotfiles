@@ -1,4 +1,6 @@
 .DS_Store
+# What without-images was writing when it stopped.
+*.partial
 # Images Antigravity made or was shown.
 agy-sessions/*/brain/**/*.jpg
 agy-sessions/*/brain/**/*.png

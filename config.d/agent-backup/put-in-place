@@ -5,28 +5,77 @@ Usage: put-in-place STAGING HOME missing|newer
 
 A file is moved where there is none, and with `newer` also over an older one. It
 was complete before it was moved, so a stop at any moment leaves only whole files.
-What stays in the staging directory was not needed.
+What cannot be moved is reported, and the rest goes on.
 """
 
 import os
 import shutil
 import sys
 
+# Files that Claude Code and Codex only add lines to. A machine where one of them ran
+# once has a newer one with next to nothing in it.
+APPENDED = {".claude-personal/history.jsonl", ".codex/history.jsonl", ".codex/session_index.jsonl"}
+
 staging, home, replace = sys.argv[1:]
 moved = 0
+failed = False
+
+
+def problem(text):
+    global failed
+    failed = True
+    print(f"not restored: {text}", file=sys.stderr)
+
+
+def merge(source, place):
+    """Puts the lines that only the backup has before those that are here."""
+    with open(source, "rb") as file:
+        backup = file.read().splitlines()
+    while True:
+        before = os.stat(place)
+        with open(place, "rb") as file:
+            here = file.read()
+        known = set(here.splitlines())
+        missing = [line for line in backup if line not in known]
+        if not missing:
+            return False
+        merged = source + ".merged"
+        with open(merged, "wb") as file:
+            file.write(b"\n".join(missing) + b"\n" + here)
+        shutil.copymode(place, merged)
+        after = os.stat(place)
+        # Otherwise a program added a line meanwhile.
+        if (before.st_size, before.st_mtime_ns) == (after.st_size, after.st_mtime_ns):
+            os.replace(merged, place)
+            return True
+
+
 for directory, names, files in os.walk(staging):
     target = os.path.normpath(os.path.join(home, os.path.relpath(directory, staging)))
     if not os.path.isdir(target):
+        if os.path.lexists(target):
+            problem(f"{target} is not a directory here")
+            names.clear()
+            continue
         os.mkdir(target)
         shutil.copymode(directory, target)
     # os.walk lists a link to a directory with the directories.
     links = [name for name in names if os.path.islink(os.path.join(directory, name))]
     for name in files + links:
         source, place = os.path.join(directory, name), os.path.join(target, name)
-        if os.path.lexists(place) and (
-            replace != "newer" or os.lstat(source).st_mtime_ns <= os.lstat(place).st_mtime_ns
-        ):
+        if os.path.isdir(place) and not os.path.islink(place):
+            problem(f"{place} is a directory here")
             continue
+        if os.path.lexists(place):
+            if os.path.relpath(place, home) in APPENDED and os.path.isfile(place):
+                moved += merge(source, place)
+                continue
+            if os.lstat(source).st_mtime_ns <= os.lstat(place).st_mtime_ns:
+                continue
+            if replace == "missing":
+                print(f"kept, though the backup has a later one without images: {place}")
+                continue
         os.replace(source, place)
         moved += 1
 print(f"{moved} files")
+sys.exit(failed)

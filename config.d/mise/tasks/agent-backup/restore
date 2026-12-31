@@ -21,27 +21,50 @@ connected || connect
 use_repository
 snapshots=$(restic snapshots --json)
 
+left=()
+advice="mise run agent-backup:restore"
+[ "${usage_replace_databases:-false}" != true ] || advice+=" --replace-databases"
+blocked=false
+
 # Chosen before the backup below adds one. A set's newest snapshot may be of a
 # machine that has little, so the newest with a tenth of the most data goes first.
 if [ -n "${usage_snapshot:-}" ]; then
   chosen=$usage_snapshot
+  restic cat snapshot "$chosen" >/dev/null || die "nothing was restored, because there is no snapshot $chosen"
 else
   chosen=$(for set in "${sets[@]}"; do
     jq -r --arg set "$set" '
       def bytes: .summary.total_bytes_processed // 0;
-      map(select(.tags // [] | index($set)))
+      map(select(.tags // [] | index($set) and (index("incomplete") | not)))
       | (map(select(.tags | index("before-restore") | not)) | if length > 0 then . else empty end) // .
       | select(length > 0)
       | (map(bytes) | max) as $most
       | [(map(select(bytes * 10 >= $most)) | max_by(.time)), max_by(.time)]
       | unique_by(.id) | sort_by(.time)[].id' <<<"$snapshots"
   done)
+  while IFS= read -r set; do
+    [ -z "$set" ] || left+=("$set: every snapshot lacks some. To restore the newest: mise run agent-backup:restore $(
+      jq -r --arg set "$set" 'map(select(.tags // [] | index($set))) | max_by(.time).short_id' <<<"$snapshots"
+    )")
+  done < <(jq -r --args '. as $all | $ARGS.positional[] | . as $set
+    | select($all | map(.tags // [] | select(index($set))) | length > 0 and all(index("incomplete")))' "${sets[@]}" <<<"$snapshots")
 fi
 
-# Once a restore has finished here, the databases of this machine are its own.
+if [ -n "$chosen" ]; then
+  # shellcheck disable=SC2086 # a list of IDs
+  needed=$(restic snapshots --json $chosen | jq 'map(.summary.total_bytes_processed // 0) | add + 1e9')
+  free=$(($(df -Pk ~ | awk 'NR == 2 { print $4 }') * 1024))
+  say "this needs up to $(gigabytes "$needed") GB of free space, and $(gigabytes "$free") GB is free"
+  [ "$(jq -n "$free >= $needed")" = true ] || die "nothing was restored, because there is too little free space"
+fi
+
+# Once a restore has finished here, the databases of this machine are its own. The mark
+# stays when a later one fails, or that one would take them for another machine's.
 own_databases=false
-if [ -e "$state/restored" ]; then own_databases=true; else touch "$state/placed"; fi
-rm -f "$state/restored"
+if [ -e "$state/restored" ]; then
+  own_databases=true
+  rm -f "$state/placed"
+fi
 if [ -n "$chosen" ]; then
   AGENT_BACKUP_ONLY_ADD=1 "$(dirname "$0")/backup" || die "nothing was restored, because what is here could not be backed up first"
 fi
@@ -52,7 +75,6 @@ in_use() { [ -d "$1" ] && [ -n "$(lsof -t +d "$1" 2>/dev/null)" ]; }
 staging=$state/restoring
 aside=$state/replaced/$(date +%Y-%m-%dT%H%M%SZ)
 trap 'rm -rf "$staging"' EXIT
-left=()
 for snapshot in $chosen; do
   rm -rf "$staging"
   restic restore "$snapshot" --target "$staging"
@@ -68,7 +90,9 @@ for snapshot in $chosen; do
     if [ -e ~/"$database" ] || [ -e ~/"$database-wal" ] || [ -e ~/"$database-journal" ]; then
       if grep -qxF "$database" "$state/placed" 2>/dev/null || cmp -s "$copy" ~/"$database"; then continue; fi
       if [ "${usage_replace_databases:-false}" != true ]; then
-        $own_databases || left+=("$database: this machine has one, perhaps empty")
+        $own_databases && continue
+        left+=("$database: this machine has one, perhaps empty")
+        advice="mise run agent-backup:restore --replace-databases"
         continue
       fi
     fi
@@ -76,33 +100,34 @@ for snapshot in $chosen; do
       left+=("$database: $application is open")
       continue
     fi
+    if ! mkdir -p "$(dirname ~/"$database")"; then
+      left+=("$database: its directory could not be made")
+      continue
+    fi
     for file in "$database" "$database-wal" "$database-shm" "$database-journal"; do
       [ -e ~/"$file" ] || continue
       mkdir -p "$aside/$(dirname "$file")"
       mv ~/"$file" "$aside/$file"
     done
-    mkdir -p "$(dirname ~/"$database")"
     mv "$copy" ~/"$database"
     printf '%s\n' "$database" >>"$state/placed"
   done <<<"$(cd "$staging/$stage" 2>/dev/null && find . -type f | cut -c 3-)"
   rm -rf "${staging:?}/$stage"
 
-  # The chats have no images, so one that was backed up here never replaces its
-  # original, not even one with an earlier time.
+  # These chats have no images, so none replaces one that is here, which may have them.
   if [ -d "$staging/$filtered" ]; then
-    replace=newer
-    [ "$(restic snapshots --json "$snapshot" | jq -r '.[0].hostname')" != "$installation" ] || replace=missing
-    "$lists/put-in-place" "$staging/$filtered" ~ "$replace"
+    "$lists/put-in-place" "$staging/$filtered" ~ missing || blocked=true
     rm -rf "${staging:?}/$filtered"
   fi
-  "$lists/put-in-place" "$staging" ~ newer
+  "$lists/put-in-place" "$staging" ~ newer || blocked=true
 done
 
 [ ! -d "$aside" ] || say "the databases that were here are in $aside"
 if [ "${#left[@]}" -gt 0 ]; then
   printf 'not restored: %s\n' "${left[@]}" >&2
-  die "the restore is not complete. Close Orca and Codex, then: mise run agent-backup:restore --replace-databases"
+  die "the restore is not complete. Close Orca and Codex, then: $advice"
 fi
+$blocked && die "the restore is not complete: see what is named above, then: mise run agent-backup:restore"
 rm -f "$state/placed"
 touch "$state/restored"
 if [ -n "$chosen" ]; then say "restored"; else say "the repository has nothing to restore"; fi

@@ -42,6 +42,7 @@ copy_database() {
 for set in "${sets[@]}"; do
   rm -rf "${HOME:?}/$stage"
   paths=$(matches "$set.files")
+  complete=true
   while IFS= read -r database; do
     [ -n "$database" ] || continue
     if copy_database "$database"; then
@@ -53,7 +54,10 @@ for set in "${sets[@]}"; do
   if [ -e "$lists/$set.without-images" ]; then
     wanted=()
     while IFS= read -r pattern; do wanted+=("$pattern"); done < <(patterns "$set.without-images")
-    "$lists/without-images" ~/"$filtered" "${wanted[@]}" || problem "some chats could not be copied"
+    "$lists/without-images" ~/"$filtered" "${wanted[@]}" || {
+      problem "some chats could not be copied"
+      complete=false
+    }
     [ ! -d ~/"$filtered" ] || paths+=$'\n'$filtered
   fi
   paths=$(sort -u <<<"$paths" | grep .) || true
@@ -61,10 +65,12 @@ for set in "${sets[@]}"; do
 
   exclude=(--exclude .DS_Store)
   [ ! -e "$lists/$set.exclude" ] || exclude+=(--exclude-file "$lists/$set.exclude")
-  # Until a restore has finished here, this machine may have next to nothing, so a
-  # restore prefers other snapshots.
+  # Until a restore has finished here, this machine may have next to nothing, and it
+  # may have lost something when one begins, so a restore prefers other snapshots.
   tags=$set
-  [ -e "$state/restored" ] || tags+=,before-restore
+  [ -z "${AGENT_BACKUP_ONLY_ADD:-}" ] && [ -e "$state/restored" ] || tags+=,before-restore
+  # A restore never chooses one that lacks some chats.
+  $complete || tags+=,incomplete
   (cd ~ && restic backup --quiet --retry-lock 1h --host "$installation" --tag "$tags" --group-by host,tags \
     "${exclude[@]}" --files-from-verbatim <(printf '%s\n' "$paths")) ||
     problem "the snapshot of $set is missing or incomplete"
