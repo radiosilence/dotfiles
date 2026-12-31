@@ -21,11 +21,6 @@ fi
 connected || connect
 use_repository
 snapshots=$(restic snapshots --json)
-# What was removed from this machine comes back as it was then, whatever other machines
-# have backed up since.
-removed=""
-[ ! -e "$left_behind" ] || removed=$(protected_here)
-
 left=()
 advice="mise run agent-backup:restore"
 [ "${usage_replace_databases:-false}" != true ] || advice+=" --replace-databases"
@@ -36,10 +31,23 @@ blocked=false
 if [ -n "${usage_snapshot:-}" ]; then
   chosen=$usage_snapshot
   restic cat snapshot "$chosen" >/dev/null || die "nothing was restored, because there is no snapshot $chosen"
-elif [ -n "$removed" ]; then
-  chosen=$(for set in "${sets[@]}"; do
-    awk -v set="$set" '("," $2 ",") ~ ("," set ",") { id = $1 } END { if (id) print id }' <<<"$removed"
-  done)
+elif [ -e "$left_behind" ]; then
+  # What was removed from this machine comes back as it was then, whatever other machines
+  # have backed up since. A snapshot that lost its tag has another ID, and names the first.
+  chosen=""
+  missing=()
+  while read -r id tags time; do
+    set=${tags%%,*}
+    found=$(jq -r --arg id "$id" 'map(select(.id == $id or .original == $id)) | max_by(.time).id // empty' <<<"$snapshots")
+    if [ -z "$found" ]; then
+      found=$(jq -r --arg host "$installation" --arg set "$set" --arg time "$time" '
+        map(select(.hostname == $host and .time <= $time and (.tags // [] | index($set) and (index("incomplete") or index("before-restore") | not))))
+        | max_by(.time).id // empty' <<<"$snapshots")
+      [ -z "$found" ] || say "the snapshot of $set from the removal is gone, so this restores the one before it, of $(jq -r --arg id "$found" '.[] | select(.id == $id).time' <<<"$snapshots")"
+    fi
+    if [ -n "$found" ]; then chosen+=$found$'\n'; else missing+=("$set"); fi
+  done <"$removed"
+  [ "${#missing[@]}" = 0 ] || die "nothing was restored, because the backup has no snapshot of this machine's ${missing[*]} any more. To restore the rest without them, take their lines out of $removed and run this again"
 else
   chosen=$(for set in "${sets[@]}"; do
     jq -r --arg set "$set" '
@@ -57,6 +65,9 @@ else
     )")
   done < <(jq -r --args '. as $all | $ARGS.positional[] | . as $set
     | select($all | map(.tags // [] | select(index($set))) | length > 0 and all(index("incomplete")))' "${sets[@]}" <<<"$snapshots")
+  for set in "${sets[@]}"; do
+    [ -n "$(jq --arg set "$set" '.[] | select(.tags // [] | index($set)) | 1' <<<"$snapshots")" ] || say "the repository has no $set"
+  done
 fi
 
 if [ -n "$chosen" ]; then
@@ -142,12 +153,12 @@ if [ -n "${usage_snapshot:-}" ] && [ -e "$left_behind" ]; then
   say "restored that snapshot. For the rest of what was removed: mise run agent-backup:restore"
   exit
 fi
-rm -f "$left_behind"
 touch "$state/restored"
-# Restored in full, so the usual retention applies again.
-for snapshot in $chosen; do
-  if jq -e --arg id "$snapshot" --arg tag "$protected" 'any(.[]; (.id | startswith($id)) and (.tags // [] | index($tag)))' <<<"$snapshots" >/dev/null; then
-    unprotect "$snapshot" || say "could not end the protection of the snapshot $snapshot: mise run agent-backup:restic -- tag --remove $protected $snapshot"
-  fi
-done
+if [ -e "$left_behind" ]; then
+  rm -f "$left_behind" "$removed"
+  # This machine has all of it back, so the usual retention applies again. If this
+  # fails, the next backup does it. Another machine's snapshots keep their protection.
+  # shellcheck disable=SC2046 # a list of IDs
+  unprotect $(protected_here | cut -d ' ' -f 1) || true
+fi
 if [ -n "$chosen" ]; then say "restored"; else say "the repository has nothing to restore"; fi

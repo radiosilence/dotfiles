@@ -38,6 +38,16 @@ FILTERED = ".cache/agent-backup/chats"
 STATE = ".local/state/agent-backup"
 SIBLINGS = ("-wal", "-shm", "-journal")
 APPLICATIONS = (".claude-personal", ".codex", ".orca", "Library/Application Support/orca")
+# Of the same programs, but on no list and not looked into here.
+ELSEWHERE = (
+    ".gemini/antigravity-cli",
+    ".gemini/antigravity-unified-session",
+    "Library/Application Support/antigravity",
+    "Library/Application Support/Codex",
+    ".agents",
+    ".claude",
+    ".claude-work",
+)
 LOGINS = (
     ".claude-personal/.credentials.json",
     ".claude-personal/.claude.json",
@@ -201,6 +211,24 @@ def is_agent(command):
     return bool(re.match(r"(claude|[Cc]odex|[Oo]rca|agy|[Aa]ntigravity)([ -]|$)", name))
 
 
+def terminal_services():
+    """How to end the processes that hold Orca's terminals. launchd runs them, so they
+    and the agents in them go on after Orca has quit."""
+    try:
+        listing = subprocess.run(["launchctl", "list"], stdout=subprocess.PIPE, stderr=subprocess.DEVNULL).stdout
+    except OSError:
+        return ""
+    services = [line.split("\t") for line in listing.decode(errors="replace").splitlines()]
+    labels = [row[2] for row in services if len(row) == 3 and row[0].isdigit() and row[2].startswith("com.stablyai.orca.terminal.")]
+    if not labels:
+        return ""
+    return (
+        "\nOrca's terminals, and the agents in them, go on after Orca has quit. Quit Orca, and then end them with:\n"
+        + "\n".join(f"  launchctl bootout gui/{os.getuid()}/{label}" for label in labels)
+        + "\nIf one of the processes is still named after that, end it with kill and its number"
+    )
+
+
 def idle():
     listing = subprocess.run(["ps", "-axo", "pid=,ppid=,comm="], stdout=subprocess.PIPE, check=True).stdout
     processes = {}
@@ -228,7 +256,7 @@ def idle():
         )
     running = sorted({f"{os.path.basename(command)} ({pid})" for pid, (_, command) in processes.items() if is_agent(command)})
     if running:
-        raise Refused("close these first: " + ", ".join(running))
+        raise Refused("close these first: " + ", ".join(running) + terminal_services())
 
 
 def snapshot_files(snapshot):
@@ -330,7 +358,7 @@ def read_back(aside, started, *snapshots):
     left = {}
     for path in sorted(scan() - listed):
         info = os.lstat(at_home(path))
-        if info.st_ctime_ns >= int(started) and not in_repository(path):
+        if info.st_ctime_ns >= int(started) and os.path.basename(path) != ".DS_Store" and not in_repository(path):
             raise Refused(f"{path} was made or changed since the backup began")
         left[path] = version(path)
     refuse_open([at_home(path) for path in listed])
@@ -492,6 +520,9 @@ def left(aside):
         sizes = [(size, name) for size, name in sizes if size]
         if sizes:
             print(f"    ~/{directory}: " + ", ".join(f"{name} ({size_of(size)})" if size >= 1e6 else name for size, name in sizes))
+    names = [f"~/{path}" for path in ELSEWHERE if os.path.lexists(at_home(path))]
+    if names:
+        print("    all of " + ", ".join(names))
     for name in ("replaced", "restoring"):
         if os.path.isdir(at_home(f"{STATE}/{name}")):
             print(f"    ~/{STATE}/{name}, from a restore ({size_of(tree_size(at_home(f'{STATE}/{name}')))})")

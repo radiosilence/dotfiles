@@ -13,8 +13,10 @@ state=~/.local/state/agent-backup
 # Where `remove` puts what it is about to delete.
 removing=$state/removing
 # The tag of the snapshots that hold what was removed from a machine. No retention
-# applies to them until they have been restored.
+# applies to them until that machine has all of it back.
 protected=off
+# Those snapshots, as `protected_here` prints them. It is here while they are not restored.
+removed=$state/removed
 # Where the copies of databases are in a snapshot, below its root: a path from the home.
 stage=.local/state/agent-backup/databases
 # Where the chats without their images are, here and in a snapshot.
@@ -59,10 +61,10 @@ unprotect() {
   [ $# = 0 ] || restic tag --quiet --retry-lock 1h --remove "$protected" "$@" >/dev/null
 }
 
-# The protected snapshots of this installation: `ID set,off` a line, the newest last.
+# The protected snapshots of this installation: `ID set,off TIME` a line, the newest last.
 protected_here() {
   restic snapshots --json --retry-lock 1h --host "$installation" --tag "$protected" |
-    jq -r 'sort_by(.time)[] | "\(.id) \(.tags | join(","))"'
+    jq -r 'sort_by(.time)[] | "\(.id) \(.tags | join(",")) \(.time)"'
 }
 
 from_keychain() { security find-generic-password -s agent-backup -a "$1" -w 2>/dev/null; }

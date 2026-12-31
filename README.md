@@ -131,7 +131,7 @@ A restore says how much free space it needs, backs up what is here first, delete
 
 Memory, bots, items and settings are kept in daily snapshots for 14 days, weekly for 8 weeks, monthly for two years and then yearly. Chats are kept daily for a week and weekly for four: Claude Code deletes a chat 30 days after its last message, and it can be restored for about three weeks more. The databases of Orca's and Codex's chats are kept for two days.
 
-A failed run, three days without a successful one, or a repository over 3.5 GB shows a notification, and `upd` says so. Nothing is deleted to get under the limit. If less than a tenth of the data is left on a machine, its old snapshots stay and the run fails; `mise run agent-backup:backup --accept-smaller` accepts that. Each installation keeps its own history, so once a Mac is retired, its snapshots stay until `mise run agent-backup:restic -- forget --host <name> --unsafe-allow-remove-all --prune`, with the name that `status` shows.
+A failed run, three days without a successful one, or a repository over 3.5 GB shows a notification, and `upd` says so. Nothing is deleted to get under the limit. If less than a tenth of the data is left on a machine, its old snapshots stay and the run fails; `mise run agent-backup:backup --accept-smaller` accepts that. Each installation keeps its own history, so once a Mac is retired, its snapshots stay until `mise run agent-backup:restic -- forget --host <name> --unsafe-allow-remove-all --prune`, with the name that `status` shows. That also deletes what [was taken off that Mac](#taking-the-data-off-a-machine), so do not run it for one that was switched off and may come back.
 
 ### Taking the data off a machine
 
@@ -145,9 +145,11 @@ Close Orca and every agent, and run it in an ordinary terminal. It refuses insid
 
 Any other answer, an error or a closed terminal before that puts everything back. After a crash the backup and the restore refuse to run, and the same command puts everything back, or finishes if `remove` had been typed.
 
-**Screenshots in Claude Code's chats are lost for good**, because the backup never has them. What stays is the logins of Claude Code, Codex and Orca, git repositories, `~/.claude-work`, and what is on no list or left out of the backup, such as subagents' chats, tool output, caches and logs. Some of that is personal, so read the list. Nothing in 1Password or the bucket is removed.
+Orca's terminals, and the agents in them, go on after Orca has quit, because launchd runs them. The command then prints the `launchctl bootout` lines that end them.
 
-The snapshots of that moment have the tag `off`, and no retention applies to them until they have been restored in full, here or on another Mac. If data of an agent came since, `mise run personal` asks whether it is personal before anything is sent, and the restore does not run by itself.
+**Screenshots in Claude Code's chats are lost for good**, because the backup never has them. What stays is the logins of Claude Code, Codex and Orca, git repositories, `~/.claude`, `~/.claude-work`, `~/.agents`, Antigravity's own directories, the data of the Codex application, and what is on no list or left out of the backup, such as subagents' chats, tool output, caches and logs. Some of that is personal, so read the list. Nothing in 1Password or the bucket is removed.
+
+The snapshots of that moment have the tag `off`, and no retention applies to them until this Mac has all of them back. Another Mac can restore them too, which does not end that. Coming back, this Mac restores exactly those snapshots. If one is gone, it takes the one before it and says so, and without one it names what is missing and restores nothing. If data of an agent came since, `mise run personal` asks whether it is personal before anything is sent, and the restore does not run by itself.
 
 ## Theme
 

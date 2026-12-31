@@ -65,9 +65,11 @@ if [ -e "$left_behind" ] && [ ! -e "$state/restored" ] && [ -z "$(agent_data)" ]
   unmark
   exit
 fi
-{ connected && [ -s "$state/host" ]; } || die 'refused: the agent backup is not set up on this machine, so nothing was removed. Set it up: mise run agent-backup:setup
-If the machine was marked by mistake, take "roles/personal-machine.toml" out of config.d/mise/config.local.toml, run this again, and then upd. That leaves all data here.'
-[ -e "$state/restored" ] || die "refused: the backup was not restored here in full, so nothing was removed. First: mise run agent-backup:restore"
+by_hand='To take only the mark away and leave all data and keys here, as for a machine that was marked by mistake, take "roles/personal-machine.toml" out of config.d/mise/config.local.toml, run this again, and then upd.'
+{ connected && [ -s "$state/host" ]; } || die "refused: the agent backup is not set up on this machine, so nothing was removed. Set it up: mise run agent-backup:setup
+$by_hand"
+[ -e "$state/restored" ] || die "refused: the backup was not restored here in full, so nothing was removed. First: mise run agent-backup:restore
+$by_hand"
 use_repository
 # Without a network restic tries again for a quarter of an hour.
 perl -e 'alarm 60; exec @ARGV' restic cat config >/dev/null || die "refused: the backup cannot be reached, so nothing was removed"
@@ -108,6 +110,8 @@ mkdir -p "$aside"
 say "reading the backup back"
 # shellcheck disable=SC2046 # a list of IDs
 "$removal" read-back "$aside" "$started" $(cut -d ' ' -f 1 <<<"$snapshots")
+# The backup may have taken long enough to open one again.
+"$removal" idle
 "$removal" move "$aside"
 say "comparing the files with the backup"
 "$removal" compare "$aside"
@@ -118,5 +122,6 @@ ask remove "Everything is in the backup and nothing is deleted yet. Type remove 
 # The answer may have taken hours.
 "$removal" unchanged "$aside"
 [ "$(protected_here)" = "$snapshots" ] || die "the backup cannot be reached, or its snapshots have changed"
+printf '%s\n' "$snapshots" >"$removed"
 "$removal" confirm "$aside"
 finish "$aside"
