@@ -19,7 +19,8 @@ import tempfile
 import time
 
 REPO = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
-TOOLS = "awk bash cat cp dirname env git grep id jq ln mkdir mv rm sed sh sleep touch uname zsh".split()
+# Without jq, which macOS has only since 15.
+TOOLS = "awk bash cat cp dirname env git grep id ln mkdir mv rm sed sh sleep touch uname zsh".split()
 STAND_INS = "brew curl gh mise op sudo xcode-select yq".split()
 MISE = subprocess.run("mise which mise 2>/dev/null || command -v mise", shell=True, text=True, capture_output=True).stdout.strip()
 
