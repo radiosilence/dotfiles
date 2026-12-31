@@ -1,52 +1,206 @@
 # dotfiles
 
-zsh, mise, git, editor and Claude Code configuration for macOS and headless Linux.
+The configuration of a Mac or a headless Linux box, from zsh, git and editors to applications and coding agents, applied by [mise](https://mise.jdx.dev) and kept current with one command, `upd`.
 
-## Setting up a machine
+## Quickstart
 
-macOS:
+### A new Mac
 
-```sh
-curl -fsSL https://raw.githubusercontent.com/radiosilence/dotfiles/main/setup-macos | zsh
-```
+It needs Apple silicon, an administrator account and a GitHub account. Nothing has to be installed first: the script installs Apple's Command Line Tools, which bring git, and then mise. Homebrew is not needed, because mise installs its packages itself.
 
-Ubuntu or Debian, headless:
+1. **Sign in to the App Store**, if a role you want has applications from it. Only `browsers` does.
+
+2. **Open Terminal and run**
+
+   ```sh
+   curl -fsSL https://raw.githubusercontent.com/radiosilence/dotfiles/main/setup-macos | zsh
+   ```
+
+   It stops for a person in this order:
+
+   | It asks for                                  | What to do                                                                                                                                            |
+   | -------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------- |
+   | Whose Mac it is                              | `y` only on [the owner's own](#the-owners-own-machine), never one for work. It does what `mise run personal` does                                     |
+   | The Command Line Tools, in a window          | Confirm it and accept the licence. If you closed the window, press `Ctrl-C` and start again                                                           |
+   | Your password                                | Type it. From then on Touch ID confirms `sudo`, where there is one                                                                                    |
+   | GitHub                                       | Agree that git uses the login, and enter the code it shows in the browser. The tools are GitHub releases, and without a login its rate limit runs out |
+   | 1Password, on the owner's Mac                | Sign in to the application, and under Settings → Developer turn on the SSH agent and the connection with the CLI. `s` goes on without                 |
+   | 1Password's approval at the end, on that Mac | Approve it. The agents' chats and memory are restored                                                                                                 |
+
+   In between it installs the packages and tools every machine gets, which takes a while and can ask for the password again. If a step fails, run it again: it goes on from what is there.
+
+3. **Say what the machine is for.** In a new terminal, open the machine's own file, which git ignores, and take the `#` away from the [roles](#roles) it needs:
+
+   ```sh
+   hx ~/.config/mise/config.local.toml
+   ```
+
+   Enter the [git identity](#identity-and-hosts) there too. Without an email address git refuses to commit.
+
+4. **On the owner's own machine**, run `mise run personal`, unless you answered `y` in step 2.
+
+5. **Apply it**
+
+   ```sh
+   upd
+   ```
+
+   On the owner's Mac the first run asks whether to trust GitHub's host key, because this repository is then pulled over SSH. Compare it with [the ones GitHub publishes](https://docs.github.com/en/authentication/keeping-your-account-and-data-secure/githubs-ssh-key-fingerprints).
+
+6. **Sign in** to the agents and applications. On the owner's Mac, open Claude Code, Codex and Orca only after the restore. If `upd` said at its end that the agents' data was not restored, see to that first: an agent that is opened makes empty databases, and the restore does not replace them by itself.
+
+### A headless Linux box
+
+It needs Ubuntu 24.04 or Debian 12, or newer, with `curl` and an account that may use `sudo`.
 
 ```sh
 curl -fsSL https://raw.githubusercontent.com/radiosilence/dotfiles/main/setup-linux | bash
 ```
 
-Both stop for the steps that need a person, such as signing in to GitHub, then run `mise bootstrap`, which clones this repository to `~/.dotfiles` and applies what `config.d/mise` declares. Both can be run again.
+It asks for the `sudo` password, if there is one, and for GitHub, with a code to enter on any other device. Log in again, which starts zsh, and go on with steps 3 to 5 above. The backup of the agents' data is only for Macs.
 
-Then choose the machine's roles in `config.d/mise/config.local.toml` and run `upd`.
+## Everyday commands
 
-### Whose machine it is
+| Command                    | What it does                                                         |
+| -------------------------- | -------------------------------------------------------------------- |
+| `upd`                      | Pull this repository and bring the machine up to date                |
+| `mise bootstrap --dry-run` | Show what is declared and not applied yet                            |
+| `kill-port <port>`         | Stop whatever is listening on a TCP port                             |
+| `prune [path]...`          | Delete directories under 3 MB, after listing them                    |
+| `clean-dls [path]...`      | Delete release clutter (nfo, sfv, images, samples), after listing it |
+| `take <dir>`, `taketmp`    | Create a directory, or a temporary one, and go to it                 |
 
-By default a machine gets nothing of the owner's agents: Claude Code, Codex, Antigravity and Orca use their own defaults, and none of their data leaves the machine or is restored to it. `mise run personal` marks the owner's own machine, never one for work, and `setup-macos` asks for it at the start. The next `upd` then
+`kill-port`, `prune` and `clean-dls` take `--dry-run`. `mise tasks --global` lists the other tasks, and the git aliases are in `config.d/zsh/conf.d/git.zsh`.
 
-- links the instructions, settings, skills and themes of Claude Code, Codex, Antigravity and Orca, and sets `CLAUDE_CONFIG_DIR` to `~/.claude-personal`,
-- installs 1Password, and
-- on a Mac, turns on the [encrypted backup](#agent-backup) of the agents' chats and memory. A new Mac restores them in the same run.
+## Roles
 
-`setup-macos` waits for 1Password's SSH agent and command line tool there. Press `s` to go on without them. To catch up, enable both in 1Password's settings and run `upd` before you open an agent, or `mise run agent-backup:restore` after that.
+A role is a file in `config.d/mise/roles` with the packages, tools and settings for one use of a machine. `~/.config/mise/config.local.toml` lists those of this machine:
 
-`mise run personal --off` [removes the agents' data](#taking-the-data-off-a-machine) after a checked backup, and takes the links and the mark away. The next `upd` removes the nightly job, and Claude Code then starts in `~/.claude`. On a machine that is not marked it removes no data, only the links at the next `upd`. If an agent wrote a file of its own in the place of a link meanwhile, `upd` stops and names it, and `upd --force-dotfiles` replaces it and keeps a backup in `~/.local/state/mise`.
+| Role               | What it installs                                                                                                     |
+| ------------------ | -------------------------------------------------------------------------------------------------------------------- |
+| `core`             | mise from Homebrew. In the list from the start                                                                       |
+| `personal-machine` | The owner's agent files, 1Password and the agent backup. [Set by a command](#the-owners-own-machine), never for work |
+| `ai`               | Claude's desktop application, Antigravity's CLI, which needs `agy login` once                                        |
+| `audio-hw`         | Focusrite Control 2                                                                                                  |
+| `browsers`         | Zen, Dia, Helium, browser-schedule; 1Password and uBlock Origin Lite for Safari, from the App Store                  |
+| `dev`              | Zed, Fork, Lens, PostgreSQL; Rust, Deno, Bun, Ruby, pnpm; language servers, formatters and linters                   |
+| `docker`           | OrbStack                                                                                                             |
+| `gaming`           | Steam, tubele-solver                                                                                                 |
+| `infra`            | Pulumi, and the CLIs of Hetzner Cloud and Cloudflare                                                                 |
+| `media`            | FFmpeg, FLAC, SoX, ExifTool; foobar2000, IINA, kōan, sift, yt-dlp                                                    |
+| `netbird`          | NetBird                                                                                                              |
+| `networking`       | nmap, iperf3, telnet, unbound                                                                                        |
+| `personal`         | CLIs and MCP servers for mail, calendars, TfL and folk music                                                         |
+| `photo`            | Adobe Creative Cloud, Fujifilm X RAW Studio, photowalker                                                             |
+| `sharing`          | Syncthing                                                                                                            |
+| `social`           | Discord, Signal, Telegram, WhatsApp                                                                                  |
+| `tailscale`        | Tailscale                                                                                                            |
+| `virtual`          | Lima, the sandbox for opening untrusted files                                                                        |
+| `vpn`              | sbr                                                                                                                  |
+| `work`             | Notion, Notion Calendar, Slack, Figma, AWS VPN Client; the CLIs of Datadog and Snowflake                             |
 
-A machine that was set up before the links depended on this keeps them and its profile, and `upd` asks for a decision until one of the two commands is run.
+On Linux a role installs its tools and leaves out its applications and Homebrew packages.
 
-The `ai` role installs the Antigravity CLI, which needs `agy login` once, or `agy login --no-browser` over SSH.
+**Without any role** a machine has the shell, git with its identity and signing, the prompt, completion, SSH settings, Helix, and command line tools such as `rg`, `fd`, `fzf`, `jq` and `kubectl`, and Claude Code. A Mac also has Ghostty, Herdr, Orca, Raycast, BetterDisplay, fonts and build tools. These are in `03-tools.toml` and `04-packages.toml` in `config.d/mise/conf.d`.
 
-On Linux, `upd` never needs root: run `mise bootstrap` after declaring an apt package, and `mise run dotfiles:os-upgrade` to upgrade the system. Commits there are unsigned, because the signing key is in 1Password. To sign them, connect with `ssh -A` from a machine that has it, and add to `config.local.toml`, beside the identity below:
+### Ready combinations
+
+Your own Mac, with `personal-machine` added by `mise run personal` if you are the owner:
 
 ```toml
-[bootstrap.settings.git]
-commit.gpgsign = true
-gpg.ssh.program = "ssh-keygen"
+include = [
+  "roles/core.toml",
+  "roles/ai.toml",
+  "roles/browsers.toml",
+  "roles/dev.toml",
+  "roles/docker.toml",
+  "roles/media.toml",
+  "roles/personal.toml",
+  "roles/social.toml",
+]
 ```
+
+A work laptop:
+
+```toml
+include = [
+  "roles/core.toml",
+  "roles/ai.toml",
+  "roles/browsers.toml",
+  "roles/dev.toml",
+  "roles/docker.toml",
+  "roles/work.toml",
+]
+```
+
+A headless box to develop on. One that only runs services needs `core` alone:
+
+```toml
+include = ["roles/core.toml", "roles/ai.toml", "roles/dev.toml"]
+```
+
+### Switching a role on or off
+
+Edit the list and run `upd`. The same from a script:
+
+```sh
+mise config set -f ~/.config/mise/config.local.toml --append include roles/dev.toml
+mise config set -f ~/.config/mise/config.local.toml --remove include roles/dev.toml
+```
+
+A role that is off is no longer updated, and its tools leave `PATH` in the next shell, but nothing is uninstalled, because an application may hold data. `mise prune` removes the tools, and `mise bootstrap packages prune` the Homebrew formulae, or with `--manager brew-cask` the applications, that nothing declares any more. **Run that with `--dry-run` first:** it also takes formulae that you installed yourself.
+
+### Adding an application or a role
+
+For this machine only, add it to `~/.config/mise/config.local.toml`:
+
+```toml
+[bootstrap.packages]
+"brew-cask:vlc" = { os = "macos" } # an application
+"brew:wget" = { os = "macos" } # a Homebrew formula
+"mas:497799835" = "latest" # an App Store ID, here Xcode's
+
+[tools]
+hugo = "latest" # a command line tool from mise's registry
+```
+
+For every machine with a certain use, put the same lines in the role's file and commit it. For a role of your own, make `config.d/mise/roles/<name>.toml`, add its line to `config.local.toml.template`, so that new machines offer it, and to the list of this machine. Keep `os = "macos"` on Homebrew's entries, or mise tries to install them on Linux too. A role cannot declare SSH hosts: mise reads those only from `config.local.toml`.
+
+### Work settings
+
+This repository is public, so whatever belongs to an employer stays on the work machine:
+
+- Packages, tools, variables, hosts and the git identity go in `~/.config/mise/config.local.toml`.
+- A Claude Code profile for work goes in `~/.dotfiles/.claude-work`, which git ignores. These lines in `config.local.toml` link its files into `~/.claude-work`:
+
+  ```toml
+  [dotfile_groups.claude-work]
+  root = ".claude-work"
+  target = "~/.claude-work"
+  ```
+
+  Claude Code uses it where `CLAUDE_CONFIG_DIR` says so, which the `mise.toml` of the directory with the work projects can set to `"{{env.HOME}}/.claude-work"`. The agent backup never reads that profile.
+
+## Where things are
+
+| Path                         | Contents                                                                  |
+| ---------------------------- | ------------------------------------------------------------------------- |
+| `setup-macos`, `setup-linux` | The steps before mise can take over, most of which need a person          |
+| `config.d/`                  | Linked into `~/.config`                                                   |
+| `config.d/mise/`             | Tools, packages, links, setup steps, roles and tasks                      |
+| `config.d/zsh/conf.d/`       | The shell: numbered files for what has to run in order, then one per tool |
+| `git.d/`, `ssh.d/`           | Included from `~/.gitconfig` and `~/.ssh/config`                          |
+| `.claude-personal/`          | The owner's Claude Code setup, partly shared with Codex and Antigravity   |
+| `docs/`                      | The [agent backup](docs/agent-backup.md)                                  |
+| `PROJECTS.md`, `SMELLS.md`   | Notes the agents read about the radiosilence projects and about UI        |
+
+The reasons are in comments beside what they explain. [CHANGELOG.md](CHANGELOG.md) has what changed.
+
+## Reference
 
 ### Identity and hosts
 
-This repository is public, so the email address, the signing key and the SSH hosts are in `config.d/mise/config.local.toml`, which git ignores:
+The email address, the signing key and the SSH hosts are in `~/.config/mise/config.local.toml`:
 
 ```toml
 [bootstrap.settings.git.user]
@@ -70,92 +224,43 @@ On each run `upd` sets the keys in `~/.gitconfig` and rewrites the region that m
 
 They are not read from 1Password, because `op read` asks for approval, fails while the app is locked, and has no app to ask on Linux.
 
+### The owner's own machine
+
+By default a machine gets nothing of the owner's agents: Claude Code, Codex, Antigravity and Orca use their own defaults, and none of their data leaves the machine or comes to it. `mise run personal` marks a machine as the owner's own, and the next `upd`
+
+- links the instructions, settings, skills and themes of those agents, and sets `CLAUDE_CONFIG_DIR` to `~/.claude-personal`,
+- on a Mac, installs 1Password and makes ssh use its agent, and
+- on a Mac, turns on the [encrypted nightly backup](docs/agent-backup.md) of the agents' chats and memory, and restores them if there are none yet.
+
+**Never mark a work machine.** Codex and Orca keep everything in one place, so work done there would be backed up with the rest, and personal chats would be restored to it.
+
+1Password has to be signed in for the restore, with its SSH agent and CLI turned on. If it was not, turn them on and run `upd` before you open an agent, or `mise run agent-backup:restore` after that.
+
+### Backup and restore
+
+A new Mac restores by itself, as above. `mise run agent-backup:status` shows the last backup, `mise run agent-backup:backup` makes one now, and `mise run agent-backup:restore` brings back what is missing or older here. [docs/agent-backup.md](docs/agent-backup.md) has the setup of the first Mac, what is kept and for how long, and every other case.
+
+### Switching personal off
+
+`mise run personal --off` removes the agents' chats, memory and databases from this Mac after a checked backup, then the mark, and the next `upd` takes the nightly job and the remaining links away. Claude Code then starts in `~/.claude`. Close Orca and every agent first, and read [what is lost and what stays](docs/agent-backup.md#taking-the-data-off-a-machine). `mise run personal`, then `upd`, brings everything back.
+
+On a machine that is not marked it removes no data, only the links at the next `upd`. If an agent has put a file of its own in the place of a link when personal is switched on again, `upd` stops and names it, and `upd --force-dotfiles` replaces it and keeps a copy in `~/.local/state/mise`.
+
+### Linux
+
+`upd` never needs root there: run `mise bootstrap` after declaring an apt package, and `mise run dotfiles:os-upgrade` to upgrade the system. Commits are unsigned, because the signing key is in 1Password. To sign them, connect with `ssh -A` from a machine that has it, and add to `config.local.toml`, beside the identity:
+
+```toml
+[bootstrap.settings.git]
+commit.gpgsign = true
+gpg.ssh.program = "ssh-keygen"
+```
+
+### mise's version
+
 mise stops with an error if it is older than `min_version` in `conf.d/01-settings.toml`. `upd` updates one that its installer put in `~/.local/bin`. One from Homebrew needs `brew upgrade mise` first.
 
-A machine set up before these entries existed keeps working without them. Once it has them and `upd` has run, take out what they replace:
-
-- In `~/.ssh/config`, a `Host *` block outside the marked region that has only 1Password's `IdentityAgent`, which mise now writes to a block of its own at the end, and any host that is now in the marked region.
-- In `/opt/homebrew/etc/ssh/ssh_config`, the `Include /etc/ssh/ssh_config` outside the marked block.
-- In `~/.gitconfig`, `git config --global --unset tag.gpgsign` and `git config --global --unset gpg.ssh.allowedSignersFile`, which `git.d/sign.conf` sets. On Linux, `git config --global --unset commit.gpgsign` if it is `false`.
-
-## What is where
-
-| Path                       | Contents                                                                  |
-| -------------------------- | ------------------------------------------------------------------------- |
-| `config.d/`                | Linked into `~/.config`                                                   |
-| `config.d/mise/`           | Tools, packages, links and setup steps, some of them by role, and tasks   |
-| `config.d/zsh/conf.d/`     | The shell: numbered files for what has to run in order, then one per tool |
-| `git.d/`, `ssh.d/`         | Included from `~/.gitconfig` and `~/.ssh/config`                          |
-| `.claude-personal/`        | The owner's Claude Code setup, partly shared with Codex and Antigravity   |
-| `PROJECTS.md`, `SMELLS.md` | Notes the agents read about the radiosilence projects and about UI        |
-
-The reasons are in comments beside what they explain. [CHANGELOG.md](CHANGELOG.md) has what changed.
-
-## Commands
-
-| Command                              | What it does                                                         |
-| ------------------------------------ | -------------------------------------------------------------------- |
-| `upd`                                | Pull this repository and bring the machine up to date                |
-| `mise bootstrap --dry-run`           | Show what `upd` would change                                         |
-| `kill-port <port>`                   | Stop whatever is listening on a TCP port                             |
-| `prune [path]...`                    | Delete directories under 3 MB, after listing them                    |
-| `clean-dls [path]...`                | Delete release clutter (nfo, sfv, images, samples), after listing it |
-| `mise run agent-backup:status`       | Show the agent backup's last success, size and snapshots             |
-| `mise run xcode:reset`               | Remove the Xcode command line tools so macOS installs them again     |
-| `take <dir>`, `taketmp`              | Create a directory, or a temporary one, and go to it                 |
-| `kubectx <context>`, `kubens <name>` | Switch context, or the context's namespace                           |
-
-`kill-port`, `prune` and `clean-dls` take `--dry-run`. The git aliases are in `config.d/zsh/conf.d/git.zsh`.
-
-## Agent backup
-
-On a machine marked as personal, launchd backs up every night at 04:15 what the agents know and cannot make again, to a private R2 bucket, encrypted by [restic](https://restic.net): Orca's bots, items, automations and chats, and Claude Code's and Codex's memory, history and main chats. Login tokens, keys, caches, subagents' chats, tool output and `config.local.toml` are left out, and so is `~/.claude-work`. The lists are in `config.d/agent-backup`.
-
-**Codex and Orca keep everything in one place, with nothing that tells work from personal**, and so does Claude Code's personal profile. All of it is backed up, so mark a machine only if that is acceptable.
-
-| Command                                  | What it does                                                                 |
-| ---------------------------------------- | ---------------------------------------------------------------------------- |
-| `mise run agent-backup:setup`            | Connect the first machine, and again after the access key is replaced        |
-| `mise run agent-backup:backup`           | Back up now                                                                  |
-| `mise run agent-backup:restore [id]`     | Bring back what is missing or older here, from the newest snapshot or one ID |
-| `mise run agent-backup:status`           | Show the last success, the size and the snapshots                            |
-| `mise run agent-backup:restic -- <args>` | Run restic on the repository, for `ls`, `find` or `dump`                     |
-
-**On the first Mac**, run `mise run personal`, `mise run agent-backup:setup`, `mise run agent-backup:backup`, then `upd`, which adds the nightly job. `setup` needs a checkout of jaritanet whose stack has made the bucket, and 1Password's CLI signed in as its owner. It copies the bucket's key from the stack's outputs to the item `agent backup access key` in the Personal vault, has 1Password make the repository's password in `agent backup password`, and stores both in the login keychain, because the nightly run cannot wait for an approval. Any program of the same user can read them there. **Without that password the backups cannot be read**, and nothing here replaces it.
-
-**On a new Mac**, sign in to 1Password's CLI, run `mise run personal`, then `upd`, which restores by itself if there is no agent data yet. Otherwise it prints the command to run. `setup` is not needed. Open Orca and Codex only after that. If one of them was opened before, the restore ends with an error that names its databases: close both and run `mise run agent-backup:restore --replace-databases`, which puts the new ones aside in `~/.local/state/agent-backup/replaced`. Nothing clears that directory: delete it once Orca and Codex work.
-
-A restore says how much free space it needs, backs up what is here first, deletes nothing, and replaces a file only with a newer one. Claude Code's and Codex's histories are merged line by line. It passes over snapshots of a machine that had not been restored yet, and those that lack some chats. After losing files on a machine that went on backing up, give it the ID of an earlier snapshot.
-
-**Screenshots in Claude Code's chats are not backed up.** The backup has copies of the chats, kept in `~/.cache/agent-backup`, in which a tiny grey image takes the place of each. The originals are not changed, and a restore never replaces a chat that is here with such a copy: it names those of which the backup has a later one. Each backup removes the copies of chats that are gone, and the whole directory can be deleted at any time, since the next backup makes it again.
-
-Memory, bots, items and settings are kept in daily snapshots for 14 days, weekly for 8 weeks, monthly for two years and then yearly. Chats are kept daily for a week and weekly for four: Claude Code deletes a chat 30 days after its last message, and it can be restored for about three weeks more. The databases of Orca's and Codex's chats are kept for two days.
-
-A failed run, three days without a successful one, or a repository over 3.5 GB shows a notification, and `upd` says so. Nothing is deleted to get under the limit. If less than a tenth of the data is left on a machine, its old snapshots stay and the run fails; `mise run agent-backup:backup --accept-smaller` accepts that. Each installation keeps its own history, so once a Mac is retired, its snapshots stay until `mise run agent-backup:restic -- forget --host <name> --unsafe-allow-remove-all --prune`, with the name that `status` shows. That also deletes what [was taken off that Mac](#taking-the-data-off-a-machine), so do not run it for one that was switched off and may come back.
-
-### Taking the data off a machine
-
-`mise run personal --off` removes from this machine what the lists cover: the chats, memory and databases of Claude Code, Codex and Orca, and the bots in `~/.orca/bots`. `mise run personal`, then `upd` with 1Password's CLI signed in, brings it all back, and has to come before an agent is opened.
-
-Close Orca and every agent, and run it in an ordinary terminal. It refuses inside Orca or an agent, while one runs or a file is open, without a person to answer, and where the backup is not set up, not restored in full or not reachable. Then it
-
-1. makes a full backup, reads it back from the repository and shows what goes, with sizes,
-2. moves those files to one directory in `~/.local/state/agent-backup/removing`, and compares each with the backup there, where no program finds it any more,
-3. lists what stays, and deletes the files, by their exact paths, once you type `remove`, then the keys in the keychain, the links and the mark.
-
-Any other answer, an error or a closed terminal before that puts everything back. After a crash the backup and the restore refuse to run, and the same command puts everything back, or finishes if `remove` had been typed.
-
-Orca's terminals, and the agents in them, go on after Orca has quit, because launchd runs them. The command then prints the `launchctl bootout` lines that end them.
-
-**Screenshots in Claude Code's chats are lost for good**, because the backup never has them. What stays is the logins of Claude Code, Codex and Orca, git repositories, `~/.claude`, `~/.claude-work`, `~/.agents`, Antigravity's own directories, the data of the Codex application, and what is on no list or left out of the backup, such as subagents' chats, tool output, caches and logs. Some of that is personal, so read the list. Nothing in 1Password or the bucket is removed.
-
-The snapshots of that moment have the tag `off`, and no retention applies to them until this Mac has them back. Another Mac can restore them too, which does not end that. Coming back, this Mac restores exactly those snapshots. If one is gone, it takes the one before it and says so, and without one it names what is missing and restores nothing. To go on without it, add `--without notes`, `chats` or `databases` to `mise run agent-backup:restore`. A snapshot that is given up like that stays in the backup.
-
-If data of an agent came since, `mise run personal` asks whether it is personal before anything is sent, and the restore does not run by itself.
-
-Which snapshots they are is recorded in `~/.local/state/agent-backup/removed.json`. If that is missing or damaged, nothing is restored and no protection ends. The snapshots of one removal also share a name in the backup, so `mise run agent-backup:restore --removal list` shows the names, and `--removal NAME` restores one. If the whole directory `~/.local/state/agent-backup` is gone, the backup takes this Mac for a new one: `upd` restores nothing by itself, `mise run agent-backup:restore` brings the newest data of any Mac, and `--removal NAME` exactly what was removed here. The snapshots then stay protected for good, because nothing shows that their Mac has them back. Once it has, `mise run agent-backup:restic -- tag --remove off --tag NAME` ends that.
-
-## Theme
+### Theme
 
 Everything that takes a theme uses monokōan, from [monokoan-themes](https://github.com/radiosilence/monokoan-themes). No theme is in this repository: `mise bootstrap` keeps a checkout of `main` in `~/.local/share/monokoan-themes`, and the applications read the files there. What draws only with the terminal's sixteen colours, such as starship and ripgrep, gets monokōan from Ghostty.
 
@@ -165,7 +270,7 @@ The group `monokoan` in `config.d/mise/conf.d/05-dotfiles.toml` says which direc
 
 bat and broot follow the terminal between dark and light. The others stay dark.
 
-## Completion
+### Completion
 
 [lig](https://github.com/KevenGoncalves/lig) shows completions in a popup as you type. `Esc` closes it, and `Tab` then uses zsh's own completion; `Ctrl-Space` toggles it; `Ctrl-R` and `Alt-R` search all history, or this directory's. `LIG_DISABLE=1` in the environment the terminal starts its shell with turns it off.
 
