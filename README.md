@@ -47,7 +47,7 @@ It needs Apple silicon, an administrator account and a GitHub account. Nothing h
 
    On the owner's Mac the first run asks whether to trust GitHub's host key, because this repository is then pulled over SSH. Compare it with [the ones GitHub publishes](https://docs.github.com/en/authentication/keeping-your-account-and-data-secure/githubs-ssh-key-fingerprints).
 
-6. **Sign in** to the agents and applications. On the owner's Mac, open Claude Code, Codex and Orca only after the restore. If `upd` said at its end that the agents' data was not restored, see to that first: an agent that is opened makes empty databases, and the restore does not replace them by itself.
+6. **Sign in** to the agents and applications. On the owner's Mac, open Claude Code, Codex and Orca only after the restore. An agent that is opened makes empty databases, which the restore does not replace by itself. If the script or `upd` said that the data was not restored, turn on 1Password's CLI as in step 2 and run `upd` again.
 
 ### A headless Linux box
 
@@ -86,7 +86,7 @@ A role is a file in `config.d/mise/roles` with the packages, tools and settings 
 | `dev`              | Zed, Fork, Lens, PostgreSQL; Rust, Deno, Bun, Ruby, pnpm; language servers, formatters and linters                   |
 | `docker`           | OrbStack                                                                                                             |
 | `gaming`           | Steam, tubele-solver                                                                                                 |
-| `infra`            | Pulumi, and the CLIs of Hetzner Cloud and Cloudflare                                                                 |
+| `infra`            | Pulumi, cloudflared, and the CLIs of Hetzner Cloud and Cloudflare                                                    |
 | `media`            | FFmpeg, FLAC, SoX, ExifTool; foobar2000, IINA, kōan, sift, yt-dlp                                                    |
 | `netbird`          | NetBird                                                                                                              |
 | `networking`       | nmap, iperf3, telnet, unbound                                                                                        |
@@ -101,7 +101,7 @@ A role is a file in `config.d/mise/roles` with the packages, tools and settings 
 
 On Linux a role installs its tools and leaves out its applications and Homebrew packages.
 
-**Without any role** a machine has the shell, git with its identity and signing, the prompt, completion, SSH settings, Helix, and command line tools such as `rg`, `fd`, `fzf`, `jq` and `kubectl`, and Claude Code. A Mac also has Ghostty, Herdr, Orca, Raycast, BetterDisplay, fonts and build tools. These are in `03-tools.toml` and `04-packages.toml` in `config.d/mise/conf.d`.
+**Without any role** a machine has the shell, git with its identity and signing, the prompt, completion, SSH settings, Helix, and command line tools such as `rg`, `fd`, `fzf`, `jq` and `kubectl`. A Mac also has Ghostty, Herdr, Orca, Raycast, BetterDisplay, fonts and build tools. These are in `03-tools.toml` and `04-packages.toml` in `config.d/mise/conf.d`. The bootstrap task installs Claude Code with its own installer.
 
 ### Ready combinations
 
@@ -220,7 +220,7 @@ user = "me"
 
 The owner's own machines share these entries, so copy them from another of those. `ssh-add -L` prints the key once 1Password's agent is on.
 
-On each run `upd` sets the keys in `~/.gitconfig` and rewrites the region that mise marks in `~/.ssh/config`. The rest of both files belongs to whatever wrote it. ssh takes the first value it finds, and the `Include` of `ssh.d` is above the region on every machine, so `ssh.d` wins over the region, and a line above either wins over it. A host that needs an option mise has no key for goes above the `Include`. A git key taken out of `config.local.toml` stays in `~/.gitconfig`, and a host taken out leaves the region.
+`upd` sets these keys in `~/.gitconfig` and rewrites only the region of `~/.ssh/config` that mise marks. For a host that needs an option mise has no key for, or another value than `ssh.d` sets, write a `Host` block above the `Include` there: ssh takes the first value it finds.
 
 They are not read from 1Password, because `op read` asks for approval, fails while the app is locked, and has no app to ask on Linux.
 
@@ -233,8 +233,6 @@ By default a machine gets nothing of the owner's agents: Claude Code, Codex, Ant
 - on a Mac, turns on the [encrypted nightly backup](docs/agent-backup.md) of the agents' chats and memory, and restores them if there are none yet.
 
 **Never mark a work machine.** Codex and Orca keep everything in one place, so work done there would be backed up with the rest, and personal chats would be restored to it.
-
-1Password has to be signed in for the restore, with its SSH agent and CLI turned on. If it was not, turn them on and run `upd` before you open an agent, or `mise run agent-backup:restore` after that.
 
 ### Backup and restore
 
@@ -258,15 +256,13 @@ gpg.ssh.program = "ssh-keygen"
 
 ### mise's version
 
-mise stops with an error if it is older than `min_version` in `conf.d/01-settings.toml`. `upd` updates one that its installer put in `~/.local/bin`. One from Homebrew needs `brew upgrade mise` first.
+mise stops with an error if it is older than `min_version` in `conf.d/01-settings.toml`. `upd` first updates the mise in `~/.local/bin`, where the setup scripts put it. The one of the role `core` is upgraded with the other packages. On a Mac that has only Homebrew's, run `brew upgrade mise` first.
 
 ### Theme
 
 Everything that takes a theme uses monokōan, from [monokoan-themes](https://github.com/radiosilence/monokoan-themes). No theme is in this repository: `mise bootstrap` keeps a checkout of `main` in `~/.local/share/monokoan-themes`, and the applications read the files there. What draws only with the terminal's sixteen colours, such as starship and ripgrep, gets monokōan from Ghostty.
 
 `upd` brings the newest themes, rebuilds bat's cache, and installs the same commit as Orca's plugin if Orca is running. To change a colour, change it in monokoan-themes, not in the checkout: `upd` stops when that has changes of its own.
-
-The group `monokoan` in `config.d/mise/conf.d/05-dotfiles.toml` says which directory of the themes each application gets. A theme that is added, renamed or removed there needs no change here, unless a setting names it. lig, lsd and what is given a path use one file each. `upd` stops when lig's or lsd's is gone.
 
 bat and broot follow the terminal between dark and light. The others stay dark.
 

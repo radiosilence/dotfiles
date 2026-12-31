@@ -85,7 +85,9 @@ exclude = [".gitignore", "/codex", "/orca"]
 # Each file of a directory is linked, and a link goes when its file does. The
 # targets in ~/.dotfiles are in directories linked whole above, and git ignores
 # them. What takes a path is given the one in the checkout: delta, fzf, glow, gh,
-# zsh-patina and LS_COLORS.
+# zsh-patina and LS_COLORS. A theme that is added, renamed or removed there needs no
+# change here, unless a setting names it, but lig and lsd use one file each, and `upd`
+# stops when it is gone.
 [dotfile_groups.monokoan]
 root = "~/.local/share/monokoan-themes"
 exclude = ["/*"]

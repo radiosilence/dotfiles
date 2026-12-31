@@ -32,7 +32,7 @@ A failed run, three days without a successful one, or a repository over 3.5 GB s
 
 ## Taking the data off a machine
 
-`mise run personal --off` removes from this machine what the lists cover: the chats, memory and databases of Claude Code, Codex and Orca, and the bots in `~/.orca/bots`. `mise run personal`, then `upd` with 1Password's CLI signed in, brings it all back, and has to come before an agent is opened.
+`mise run personal --off` removes from this machine what the lists cover: the chats, memory and databases of Claude Code, Codex and Orca, and the bots in `~/.orca/bots`. `mise run personal`, then `upd` with 1Password's CLI signed in, brings it all back.
 
 Close Orca and every agent, and run it in an ordinary terminal. It refuses inside Orca or an agent, while one runs or a file is open, without a person to answer, and where the backup is not set up, not restored in full or not reachable. If the machine was only marked by mistake, the message says how to take the mark away and leave all data. Then it
 
@@ -52,7 +52,9 @@ The snapshots of that moment have the tag `off`, and no retention applies to the
 
 If data of an agent came since, `mise run personal` asks whether it is personal before anything is sent, and the restore does not run by itself.
 
-Which snapshots they are is recorded in `~/.local/state/agent-backup/removed.json`. If that is missing or damaged, nothing is restored and no protection ends. The snapshots of one removal also share a name in the backup, so `mise run agent-backup:restore --removal list` shows the names, and `--removal NAME` restores one. If the whole directory `~/.local/state/agent-backup` is gone, the backup takes this Mac for a new one: `upd` restores nothing by itself, `mise run agent-backup:restore` brings the newest data of any Mac, and `--removal NAME` exactly what was removed here. The snapshots then stay protected for good, because nothing shows that their Mac has them back. Once it has, end that by hand, with the name from the list:
+Which snapshots they are is recorded in `~/.local/state/agent-backup/removed.json`. If that is missing or damaged, nothing is restored and no protection ends. The snapshots of one removal also share a name in the backup, so `mise run agent-backup:restore --removal list` shows the names, and `--removal NAME` restores one.
+
+**If the whole directory `~/.local/state/agent-backup` is gone,** the backup takes this Mac for a new one: `upd` restores nothing by itself, `mise run agent-backup:restore` brings the newest data of any Mac, and `--removal NAME` exactly what was removed here. The snapshots then stay protected for good, because nothing shows that their Mac has them back. Once it has, end that by hand, with the name from the list:
 
 ```sh
 mise run agent-backup:restic -- tag --remove off --tag NAME

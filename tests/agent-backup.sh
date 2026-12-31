@@ -450,6 +450,16 @@ no_role() {
   is 'no role: state' "$(ls -d "$home/.local/state/agent-backup" "$home/.cache/agent-backup" 2>/dev/null || true)" ''
   is 'no role: snapshots' "$(restic r8 snapshots --json | jq length)" 0
 
+  # mise accepts a string as well as a list.
+  local code
+  for name in 'roles/personal-machine.toml 0' 'roles/work.toml 3'; do
+    printf 'include = "%s"\n' "${name% *}" >"$home/.dotfiles/config.d/mise/config.local.toml"
+    code=0
+    without_role "$home/.dotfiles/config.d/agent-backup/enabled" || code=$?
+    is "include = \"${name% *}\"" "$code" "${name#* }"
+  done
+  role work work
+
   # The command that marks the machine asks, because there is agent data.
   local cfg=$home/.dotfiles/config.d/mise/config.local.toml before
   before=$(cat "$cfg")

@@ -64,7 +64,7 @@ for tool in TOOLS:
     os.symlink(shutil.which(tool), f"{tools}/{tool}")
 
 
-def run(name, keys, ready=False, old_roles=False):
+def run(name, keys, ready=False, old_roles=False, broken_tools=False):
     """Answers each prompt with a key, and returns the output and what was called."""
     home = f"{tmp}/{name}"
     bin = f"{home}/.local/bin"
@@ -97,6 +97,8 @@ def run(name, keys, ready=False, old_roles=False):
 echo "{home}/developer"
 [ ! -e "{home}/developer" ] || {{ mkdir -p "{home}/developer/usr/bin"; cp /bin/sh "{home}/developer/usr/bin/git"; }}
 mkdir -p "{home}/developer"''')
+    if broken_tools:
+        stand_in("xcode-select", f'[ "$1" = -p ] || exit 1\necho "{home}/developer"')
     stand_in("yq", "echo dev; echo gone")
     stand_in("mise", f'case "$1" in run | config) exec "{MISE}" "$@" ;; esac\n[ "$*" != "bootstrap --yes" ] || cp "{config}" "{home}/applied" 2>/dev/null || true')
     git("config", "--file", f"{home}/.gitconfig", f"url.{source}.insteadOf", "https://github.com/radiosilence/dotfiles.git")
@@ -136,7 +138,7 @@ mkdir -p "{home}/developer"''')
     else:
         os.kill(pid, 9)
         check(f"{name}: finished", False, True)
-    check(f"{name}: status", os.waitpid(pid, 0)[1], 0)
+    check(f"{name}: status", os.waitstatus_to_exitcode(os.waitpid(pid, 0)[1]), 1 if broken_tools else 0)
     applied = open(f"{home}/applied").read() if os.path.exists(f"{home}/applied") else ""
     include = []
     if applied:
@@ -156,6 +158,10 @@ try:
     check("other: identity", "this machine's own git identity" in text, True)
     check("other: sudo is the stand-in", "sudo grep" in calls, True)
     check("other: waits for git", calls.count("xcode-select -p"), 2)
+
+    text, calls, include = run("broken", ["n\n"], broken_tools=True)
+    check("broken: remedy", "sudo xcode-select --reset" in text, True)
+    check("broken: goes no further", "sudo" in calls, False)
 
     text, calls, include = run("owner", ["y\n"], ready=True)
     check("owner: role before the bootstrap", ROLE in include, True)
