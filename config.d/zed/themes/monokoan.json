@@ -1,10 +1,10 @@
 {
   "$schema": "https://zed.dev/schema/themes/v0.2.0.json",
-  "name": "monokoan",
+  "name": "monokōan",
   "author": "radiosilence heavy industries ltd",
   "themes": [
     {
-      "name": "monokoan dark",
+      "name": "monokōan dark",
       "appearance": "dark",
       "style": {
         "background.appearance": "opaque",
@@ -348,7 +348,7 @@
       }
     },
     {
-      "name": "monokoan light",
+      "name": "monokōan light",
       "appearance": "light",
       "style": {
         "background.appearance": "opaque",

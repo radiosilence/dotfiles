@@ -52,7 +52,7 @@ The reasons are in comments beside what they explain. [CHANGELOG.md](CHANGELOG.m
 | `kill-port <port>`                   | Stop whatever is listening on a TCP port                             |
 | `prune [path]...`                    | Delete directories under 3 MB, after listing them                    |
 | `clean-dls [path]...`                | Delete release clutter (nfo, sfv, images, samples), after listing it |
-| `mise run monokoan`                  | Copy the Monokoan themes from monokoan-themes, in this repository    |
+| `mise run monokoan`                  | Take the newest monokōan themes and apply them                       |
 | `mise run xcode:reset`               | Remove the Xcode command line tools so macOS installs them again     |
 | `take <dir>`, `taketmp`              | Create a directory, or a temporary one, and go to it                 |
 | `kubectx <context>`, `kubens <name>` | Switch context, or the context's namespace                           |
@@ -61,7 +61,9 @@ The reasons are in comments beside what they explain. [CHANGELOG.md](CHANGELOG.m
 
 ## Theme
 
-Everything that takes a theme uses Monokoan, from [monokoan-themes](https://github.com/radiosilence/monokoan-themes). The files here are copies of the commit named in `mise.toml`, and `hk check` fails when one differs. To change a colour, change it there, name the new commit in `mise.toml`, then run `mise install` and `mise run monokoan`. What draws only with the terminal's sixteen colours, such as starship and ripgrep, gets Monokoan from Ghostty.
+Everything that takes a theme uses monokōan, from [monokoan-themes](https://github.com/radiosilence/monokoan-themes). The files here are copies of the commit named in `mise.toml`, and `hk check` fails when one differs. What draws only with the terminal's sixteen colours, such as starship and ripgrep, gets monokōan from Ghostty.
+
+To update it, run `mise run monokoan` in `~/.dotfiles`. It names the newest commit in `mise.toml`, replaces the copies, deletes those with a former name, and applies them to this machine, Orca's plugin included if Orca is running. Commit and push the result, and `upd` applies it on the other machines. To change a colour, change it in monokoan-themes first.
 
 bat and broot follow the terminal between dark and light. The others stay dark.
 
