@@ -13,6 +13,7 @@ set -euo pipefail
 source ~/.dotfiles/config.d/agent-backup/lib.sh
 [ "$(uname)" = Darwin ] || die "the keys are kept in the macOS keychain"
 one_at_a_time "$@"
+refuse_unfinished_removal
 
 jaritanet=${usage_jaritanet?}
 # Prints a JSON object with bucket, endpoint, id and secret. Everything that knows

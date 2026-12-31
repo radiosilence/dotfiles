@@ -12,6 +12,7 @@ set -euo pipefail
 # shellcheck source=config.d/agent-backup/lib.sh
 source ~/.dotfiles/config.d/agent-backup/lib.sh
 one_at_a_time "$@"
+refuse_unfinished_removal
 
 if [ "${usage_new_machine:-false}" = true ] && [ -n "$(agent_data)" ]; then
   die "this machine has agent data already, so nothing was restored by itself. To add the backup's: mise run agent-backup:restore"
@@ -20,6 +21,10 @@ fi
 connected || connect
 use_repository
 snapshots=$(restic snapshots --json)
+# What was removed from this machine comes back as it was then, whatever other machines
+# have backed up since.
+removed=""
+[ ! -e "$left_behind" ] || removed=$(protected_here)
 
 left=()
 advice="mise run agent-backup:restore"
@@ -31,6 +36,10 @@ blocked=false
 if [ -n "${usage_snapshot:-}" ]; then
   chosen=$usage_snapshot
   restic cat snapshot "$chosen" >/dev/null || die "nothing was restored, because there is no snapshot $chosen"
+elif [ -n "$removed" ]; then
+  chosen=$(for set in "${sets[@]}"; do
+    awk -v set="$set" '("," $2 ",") ~ ("," set ",") { id = $1 } END { if (id) print id }' <<<"$removed"
+  done)
 else
   chosen=$(for set in "${sets[@]}"; do
     jq -r --arg set "$set" '
@@ -129,5 +138,16 @@ if [ "${#left[@]}" -gt 0 ]; then
 fi
 $blocked && die "the restore is not complete: see what is named above, then: mise run agent-backup:restore"
 rm -f "$state/placed"
+if [ -n "${usage_snapshot:-}" ] && [ -e "$left_behind" ]; then
+  say "restored that snapshot. For the rest of what was removed: mise run agent-backup:restore"
+  exit
+fi
+rm -f "$left_behind"
 touch "$state/restored"
+# Restored in full, so the usual retention applies again.
+for snapshot in $chosen; do
+  if jq -e --arg id "$snapshot" --arg tag "$protected" 'any(.[]; (.id | startswith($id)) and (.tags // [] | index($tag)))' <<<"$snapshots" >/dev/null; then
+    unprotect "$snapshot" || say "could not end the protection of the snapshot $snapshot: mise run agent-backup:restic -- tag --remove $protected $snapshot"
+  fi
+done
 if [ -n "$chosen" ]; then say "restored"; else say "the repository has nothing to restore"; fi

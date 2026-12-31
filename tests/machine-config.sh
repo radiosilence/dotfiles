@@ -288,6 +288,10 @@ EOF
 
   # Off, with a file and a link of the machine's own in the places of two links.
   cp "$tmp/owner.toml" "$home/.dotfiles/config.d/mise/config.local.toml"
+  if personal owner true 2>/dev/null; then is 'off, without a backup' accepted refused; fi
+  is 'off, without a backup: still marked' "$(<"$home/.dotfiles/config.d/mise/config.local.toml")" "$(<"$tmp/owner.toml")"
+  # tests/agent-backup.sh has the removal. Without it, the mark is taken out by hand.
+  in_home owner mise config set -f "$home/.dotfiles/config.d/mise/config.local.toml" --remove include roles/personal-machine.toml
   personal owner true
   is 'off, before upd: links' "$(agent_links owner)" "$(<"$tmp/owner.links")"
   rm "$home/.orca/settings.json" "$home/.orca/keybindings.json"

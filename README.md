@@ -30,7 +30,7 @@ By default a machine gets nothing of the owner's agents: Claude Code, Codex, Ant
 
 `setup-macos` waits for 1Password's SSH agent and command line tool there. Press `s` to go on without them. To catch up, enable both in 1Password's settings and run `upd` before you open an agent, or `mise run agent-backup:restore` after that.
 
-`mise run personal --off` takes the mark away, and the next `upd` removes the links and the nightly job. It deletes no data and no file that is not a link of this repository. Claude Code then starts in `~/.claude`; what it has in `~/.claude-personal` is in use again once the mark is back. If an agent wrote a file of its own in the place of a link meanwhile, `upd` stops and names it, and `upd --force-dotfiles` replaces it and keeps a backup in `~/.local/state/mise`.
+`mise run personal --off` [removes the agents' data](#taking-the-data-off-a-machine) after a checked backup, and takes the links and the mark away. The next `upd` removes the nightly job, and Claude Code then starts in `~/.claude`. On a machine that is not marked it removes no data, only the links at the next `upd`. If an agent wrote a file of its own in the place of a link meanwhile, `upd` stops and names it, and `upd --force-dotfiles` replaces it and keeps a backup in `~/.local/state/mise`.
 
 A machine that was set up before the links depended on this keeps them and its profile, and `upd` asks for a decision until one of the two commands is run.
 
@@ -132,6 +132,22 @@ A restore says how much free space it needs, backs up what is here first, delete
 Memory, bots, items and settings are kept in daily snapshots for 14 days, weekly for 8 weeks, monthly for two years and then yearly. Chats are kept daily for a week and weekly for four: Claude Code deletes a chat 30 days after its last message, and it can be restored for about three weeks more. The databases of Orca's and Codex's chats are kept for two days.
 
 A failed run, three days without a successful one, or a repository over 3.5 GB shows a notification, and `upd` says so. Nothing is deleted to get under the limit. If less than a tenth of the data is left on a machine, its old snapshots stay and the run fails; `mise run agent-backup:backup --accept-smaller` accepts that. Each installation keeps its own history, so once a Mac is retired, its snapshots stay until `mise run agent-backup:restic -- forget --host <name> --unsafe-allow-remove-all --prune`, with the name that `status` shows.
+
+### Taking the data off a machine
+
+`mise run personal --off` removes from this machine what the lists cover: the chats, memory and databases of Claude Code, Codex and Orca, and the bots in `~/.orca/bots`. `mise run personal`, then `upd` with 1Password's CLI signed in, brings it all back, and has to come before an agent is opened.
+
+Close Orca and every agent, and run it in an ordinary terminal. It refuses inside Orca or an agent, while one runs or a file is open, without a person to answer, and where the backup is not set up, not restored in full or not reachable. Then it
+
+1. makes a full backup, reads it back from the repository and shows what goes, with sizes,
+2. moves those files to one directory in `~/.local/state/agent-backup/removing`, and compares each with the backup there, where no program finds it any more,
+3. lists what stays, and deletes the files, by their exact paths, once you type `remove`, then the keys in the keychain, the links and the mark.
+
+Any other answer, an error or a closed terminal before that puts everything back. After a crash the backup and the restore refuse to run, and the same command puts everything back, or finishes if `remove` had been typed.
+
+**Screenshots in Claude Code's chats are lost for good**, because the backup never has them. What stays is the logins of Claude Code, Codex and Orca, git repositories, `~/.claude-work`, and what is on no list or left out of the backup, such as subagents' chats, tool output, caches and logs. Some of that is personal, so read the list. Nothing in 1Password or the bucket is removed.
+
+The snapshots of that moment have the tag `off`, and no retention applies to them until they have been restored in full, here or on another Mac. If data of an agent came since, `mise run personal` asks whether it is personal before anything is sent, and the restore does not run by itself.
 
 ## Theme
 

@@ -40,4 +40,4 @@ if [ -e "$codex" ] && [ "$(mise config get -f "$codex" tui.theme 2>/dev/null)" =
   mise config unset -f "$codex" tui.theme
 fi
 rm "$mark"
-echo "The owner's agent files are no longer linked. From the next shell on, Claude Code uses ~/.claude. What it has in ~/.claude-personal stays there."
+echo "The owner's agent files are no longer linked. From the next shell on, Claude Code uses ~/.claude. What is left in ~/.claude-personal stays there."

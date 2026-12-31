@@ -2,7 +2,7 @@
 #MISE description="Mark this machine as the owner's own, which links the agent files and backs up the agents' data"
 #MISE quiet=true
 #MISE raw=true
-#USAGE flag "--off" help="Take the mark away again"
+#USAGE flag "--off" help="Remove the agents' data after a checked backup, and take the mark away"
 # Never on a work machine: see roles/personal-machine.toml.
 set -euo pipefail
 # shellcheck source=config.d/agent-backup/lists.sh
@@ -12,14 +12,13 @@ role=roles/personal-machine.toml
 ~/.dotfiles/config.d/mise/steps/local-config.sh
 
 if [ "${usage_off:-false}" = true ]; then
-  mise config set -f "$cfg" --remove include "$role"
+  ! "$lists/enabled" || exec "$lists/remove"
   mkdir -p ~/.local/state/dotfiles
   touch ~/.local/state/dotfiles/personal-machine
-  echo "This machine is no longer marked as personal. The backup and the restore refuse to run, and the next upd removes the nightly job and the links to the owner's agent files. Claude Code then uses ~/.claude."
-  echo "No data is deleted: the agents' data, the snapshots and the keys stay, and all of it is in use again once the mark is back. To open a chat of ~/.claude-personal until then: CLAUDE_CONFIG_DIR=~/.claude-personal claude --resume"
+  echo "This machine is not marked as personal, so no data was removed. The next upd removes the links to the owner's agent files, if there are any, and Claude Code then uses ~/.claude."
 else
   if ! "$lists/enabled" && [ -n "$(agent_data)" ]; then
-    echo "This machine already has data of Claude Code, Codex or Orca. All of it is sent to the owner's backup from the first run on, also what was made for work or while the mark was off."
+    echo "This machine has data of Claude Code, Codex or Orca that did not come from the owner's backup. All of it is sent there from the first run on, also what was made for work or while the mark was off."
     if ! read -r -p "Is all of it personal? Type yes to go on: " answer || [ "$answer" != yes ]; then
       echo "nothing was changed" >&2
       exit 1
@@ -27,8 +26,8 @@ else
   fi
   mise config set -f "$cfg" --append include "$role"
   echo "This machine is marked as personal. The next upd links the owner's agent files, and Claude Code then uses ~/.claude-personal. What it has in ~/.claude stays there."
-  echo "On a Mac that also turns on the nightly encrypted backup of the chats and memory of Claude Code, Codex and Orca, and their restore."
-  echo "Next: on a new Mac, sign in to 1Password's CLI and run upd. On the first one, run mise run agent-backup:setup, then upd."
+  echo "On a Mac that also turns on the nightly encrypted backup of the chats and memory of Claude Code, Codex and Orca, and restores what the backup has."
+  echo "Next: on a new Mac, or after mise run personal --off, sign in to 1Password's CLI and run upd before you open an agent. On the first one, run mise run agent-backup:setup, then upd."
   # So that the days without the mark do not count as days without a backup.
   [ ! -e ~/.local/state/agent-backup/host ] || touch ~/.local/state/agent-backup/host
 fi

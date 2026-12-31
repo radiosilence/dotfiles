@@ -11,6 +11,7 @@ connected || {
   exit 0
 }
 one_at_a_time "$@"
+refuse_unfinished_removal
 
 mkdir -p "$state"
 touch "$state/failed"
@@ -69,6 +70,7 @@ for set in "${sets[@]}"; do
   # may have lost something when one begins, so a restore prefers other snapshots.
   tags=$set
   [ -z "${AGENT_BACKUP_ONLY_ADD:-}" ] && [ -e "$state/restored" ] || tags+=,before-restore
+  [ -z "${AGENT_BACKUP_PROTECT:-}" ] || tags+=,$protected
   # A restore never chooses one that lacks some chats.
   $complete || tags+=,incomplete
   (cd ~ && restic backup --quiet --retry-lock 1h --host "$installation" --tag "$tags" --group-by host,tags \
@@ -77,13 +79,19 @@ for set in "${sets[@]}"; do
 done
 
 [ "${#problems[@]}" = 0 ] || exit 1
-if [ -n "${AGENT_BACKUP_ONLY_ADD:-}" ]; then
+if [ -n "${AGENT_BACKUP_ONLY_ADD:-}${AGENT_BACKUP_PROTECT:-}" ]; then
   succeeded=true
   exit
 fi
 
 # Locks of runs that were killed. It leaves those that are in use.
 restic unlock --quiet
+# Everything is here, so these are of a removal that was given up.
+if [ -e "$state/restored" ]; then
+  given_up=$(protected_here | cut -d ' ' -f 1)
+  # shellcheck disable=SC2086 # a list of IDs
+  unprotect $given_up
+fi
 for set in "${sets[@]}"; do
   # A machine that lost its data must not push the snapshots that have it out. What
   # is compared begins with the last size that was accepted.
@@ -100,7 +108,7 @@ for set in "${sets[@]}"; do
   # Orca's changes are spread over its file, so a snapshot costs half of the database.
   databases) keep=(--keep-daily 2 --keep-within 1d) ;;
   esac
-  restic forget --quiet --retry-lock 1h --host "$installation" --tag "$set" --group-by host "${keep[@]}"
+  restic forget --quiet --retry-lock 1h --host "$installation" --tag "$set" --group-by host --keep-tag "$protected" "${keep[@]}"
 done
 restic prune --retry-lock 1h --max-unused 2% --json |
   jq -e 'select(.message_type == "summary").bytes.remaining' >"$state/size"

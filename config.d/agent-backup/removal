@@ -1,0 +1,580 @@
+#!/usr/bin/env python3
+"""The steps of `remove` that touch files. Every path is relative to the home.
+
+  removal idle                    fails if an agent runs, or this is inside of one
+  removal now                     the time, for read-back
+  removal read-back DIR TIME ID.. reads the snapshots back and writes DIR/list.json
+  removal move DIR                moves what is listed from the home to DIR/home
+  removal compare DIR             compares what was moved with the snapshots
+  removal left DIR                prints what stays
+  removal confirm DIR             from here on, the removal is finished, not undone
+  removal back DIR                undoes `move`, wherever it stopped
+  removal delete DIR RECORD       deletes what is listed, and records what stays
+  removal new RECORD              prints what came after that record
+
+Nothing is deleted or moved by a pattern: only the paths in list.json, each of which
+is in a snapshot, or is the write-ahead log of a database that is.
+"""
+
+import fnmatch
+import functools
+import glob
+import hashlib
+import importlib.machinery
+import importlib.util
+import json
+import os
+import re
+import stat
+import subprocess
+import sys
+import tarfile
+import time
+
+LISTS = os.path.dirname(os.path.realpath(__file__))
+SETS = ("notes", "chats", "databases")
+STAGE = ".local/state/agent-backup/databases"
+FILTERED = ".cache/agent-backup/chats"
+STATE = ".local/state/agent-backup"
+SIBLINGS = ("-wal", "-shm", "-journal")
+APPLICATIONS = (".claude-personal", ".codex", ".orca", "Library/Application Support/orca")
+LOGINS = (
+    ".claude-personal/.credentials.json",
+    ".claude-personal/.claude.json",
+    ".codex/auth.json",
+    ".orca/bot-tool-credentials",
+)
+home = os.path.expanduser("~")
+
+
+class Refused(Exception):
+    pass
+
+
+def at_home(path):
+    return os.path.join(home, path)
+
+
+@functools.lru_cache(maxsize=None)
+def patterns(kind):
+    found = []
+    for name in SETS:
+        try:
+            with open(os.path.join(LISTS, f"{name}.{kind}")) as file:
+                found += [line for line in file.read().splitlines() if line and line[0] != "#"]
+        except FileNotFoundError:
+            pass
+    return found
+
+
+def match(path, pattern, below=False):
+    """Whether a pattern of the lists names the path, or a directory it is in."""
+    parts, wanted = path.split("/"), pattern.split("/")
+    if len(parts) < len(wanted) or (len(parts) > len(wanted) and not below):
+        return False
+    return all(fnmatch.fnmatchcase(*pair) for pair in zip(parts, wanted))
+
+
+def origin(path):
+    """The pattern that names a path."""
+    for kind, below in (("without-images", False), ("databases", False), ("files", True)):
+        for pattern in patterns(kind):
+            if match(path, pattern, below):
+                return pattern
+    return None
+
+
+def scan():
+    """Every file and link that the lists reach, also those that the backup leaves out."""
+    found = set()
+
+    def fail(error):
+        raise error
+
+    for pattern in patterns("files"):
+        for root in glob.glob(os.path.join(glob.escape(home), pattern)):
+            if os.path.islink(root) or not os.path.isdir(root):
+                found.add(os.path.relpath(root, home))
+                continue
+            for directory, names, files in os.walk(root, onerror=fail):
+                links = [name for name in names if os.path.islink(os.path.join(directory, name))]
+                found.update(os.path.relpath(os.path.join(directory, name), home) for name in files + links)
+    for pattern in patterns("without-images"):
+        found.update(os.path.relpath(path, home) for path in glob.glob(os.path.join(glob.escape(home), pattern)))
+    for pattern in patterns("databases"):
+        for suffix in ("",) + SIBLINGS:
+            found.update(
+                os.path.relpath(path, home) for path in glob.glob(os.path.join(glob.escape(home), pattern + suffix))
+            )
+    return found
+
+
+def version(path):
+    """Of a path from the home, or an absolute one."""
+    info = os.lstat(at_home(path))
+    return [info.st_size, info.st_mtime_ns]
+
+
+def digest(chunks):
+    total = hashlib.sha256()
+    for chunk in chunks:
+        total.update(chunk)
+    return total.hexdigest()
+
+
+def chunks_of(file):
+    return iter(lambda: file.read(1 << 20), b"")
+
+
+def check_place(path, device):
+    """Refuses a path that is not what it seems, so that a move stays in the home."""
+    parts = path.split("/")
+    if path != os.path.normpath(path) or path.startswith("/") or ".." in parts or parts[0] == ".claude-work":
+        raise Refused(f"{path} is not a path that the lists can name")
+    for depth in range(1, len(parts)):
+        if os.path.islink(at_home("/".join(parts[:depth]))):
+            raise Refused(f"{'/'.join(parts[:depth])} is a link to another directory")
+    info = os.lstat(at_home(path))
+    if info.st_dev != device:
+        raise Refused(f"{path} is on another volume")
+    return info
+
+
+def in_repository(path):
+    """The directory of the git repository a path is in, if there is one."""
+    parts = path.split("/")
+    for depth in range(1, len(parts)):
+        directory = "/".join(parts[:depth])
+        if os.path.lexists(at_home(f"{directory}/.git")):
+            return directory
+    return None
+
+
+def open_files(places):
+    """The processes that have one of these files open."""
+    wanted = {}
+    for place in places:
+        info = os.lstat(place)
+        wanted[(info.st_dev, info.st_ino)] = place
+    with open(__file__, "rb") as own:
+        info = os.fstat(own.fileno())
+        mine = (info.st_dev, info.st_ino)
+        try:
+            listing = subprocess.run(
+                ["lsof", "-n", "-P", "-w", "-F", "pcDi"], stdout=subprocess.PIPE, stderr=subprocess.DEVNULL
+            ).stdout.decode(errors="replace")
+        except OSError as error:
+            raise Refused(f"it cannot be told which files are open: {error}")
+    found, seen = set(), False
+    process = command = device = None
+    for line in listing.splitlines():
+        kind, value = line[:1], line[1:]
+        if kind == "p":
+            process, device = value, None
+        elif kind == "c":
+            command = value
+        elif kind == "f":
+            device = None
+        elif kind == "D":
+            device = int(value, 16)
+        elif kind == "i" and device is not None and value.isdigit():
+            key = (device, int(value))
+            seen = seen or (key == mine and int(process) == os.getpid())
+            if key in wanted:
+                found.add(f"{command} ({process}) has {os.path.basename(wanted[key])} open")
+    if not seen:
+        raise Refused("it cannot be told which files are open, because lsof does not show them")
+    return sorted(found)
+
+
+def refuse_open(places):
+    found = open_files(places)
+    if found:
+        raise Refused("\n".join(found[:20]))
+
+
+def is_agent(command):
+    name = os.path.basename(command)
+    if "/Orca.app/" in command or "/Application Support/orca/" in command:
+        return True
+    # Not Claude's desktop application, "Claude". If it has a file open, that is found.
+    return bool(re.match(r"(claude|[Cc]odex|[Oo]rca|agy|[Aa]ntigravity)([ -]|$)", name))
+
+
+def idle():
+    listing = subprocess.run(["ps", "-axo", "pid=,ppid=,comm="], stdout=subprocess.PIPE, check=True).stdout
+    processes = {}
+    for line in listing.decode(errors="replace").splitlines():
+        pid, parent, command = line.split(None, 2)
+        processes[int(pid)] = (int(parent), command)
+    if os.getpid() not in processes:
+        raise Refused("it cannot be told which programs run, because ps does not show them")
+
+    inside = [
+        name
+        for name in os.environ
+        if name.startswith("ORCA_")
+        or name in ("CLAUDECODE", "CLAUDE_CODE_ENTRYPOINT", "CLAUDE_CODE_SESSION_ID", "CODEX_THREAD_ID", "CODEX_SANDBOX")
+    ]
+    pid, seen = os.getpid(), set()
+    while pid in processes and pid not in seen:
+        seen.add(pid)
+        inside += [processes[pid][1]] if is_agent(processes[pid][1]) else []
+        pid = processes[pid][0]
+    if inside:
+        raise Refused(
+            "this is inside Orca or an agent, which must be closed first. "
+            "Close them, and run it in an ordinary terminal, such as Terminal or Ghostty"
+        )
+    running = sorted({f"{os.path.basename(command)} ({pid})" for pid, (_, command) in processes.items() if is_agent(command)})
+    if running:
+        raise Refused("close these first: " + ", ".join(running))
+
+
+def snapshot_files(snapshot):
+    """Reads a snapshot from the repository, which checks every part of it."""
+    files, directories = {}, []
+    dump = subprocess.Popen(
+        ["restic", "dump", "--no-cache", "--retry-lock", "1h", "--archive", "tar", snapshot, "/"], stdout=subprocess.PIPE
+    )
+    try:
+        with tarfile.open(fileobj=dump.stdout, mode="r|") as archive:
+            for member in archive:
+                path = member.name.strip("/")
+                if member.isdir():
+                    directories.append(path)
+                elif member.issym():
+                    files[path] = {"link": member.linkname}
+                elif member.isreg():
+                    files[path] = {"sha": digest(chunks_of(archive.extractfile(member)))}
+                else:
+                    raise Refused(f"the snapshot {snapshot} has something unexpected at {path}")
+        for _ in chunks_of(dump.stdout):
+            pass
+    except tarfile.TarError as error:
+        raise Refused(f"the snapshot {snapshot} could not be read back: {error}")
+    finally:
+        dump.stdout.close()
+        code = dump.wait()
+    if code:
+        raise Refused(f"the snapshot {snapshot} could not be read back")
+    return files, directories
+
+
+def write(path, text):
+    with open(path + ".partial", "w", errors="surrogateescape") as file:
+        file.write(text)
+        file.flush()
+        os.fsync(file.fileno())
+    os.replace(path + ".partial", path)
+
+
+def size_of(number):
+    for unit in ("B", "KB", "MB"):
+        if number < 1000:
+            return f"{number:.0f} {unit}"
+        number /= 1000
+    return f"{number:.2f} GB"
+
+
+def read_back(aside, started, *snapshots):
+    device = os.stat(aside).st_dev
+    for pattern in patterns("files"):
+        for root in glob.glob(os.path.join(glob.escape(home), pattern)):
+            if os.path.islink(root):
+                raise Refused(f"{root} is a link, so the backup does not have what it leads to")
+    entries, directories = [], []
+    for snapshot in snapshots:
+        files, below = snapshot_files(snapshot)
+        directories += [path for path in below if path.startswith(FILTERED) or (origin(path) in patterns("files"))]
+        for path, content in files.items():
+            if path.startswith(STAGE + "/"):
+                database = path[len(STAGE) + 1 :]
+                if origin(database) not in patterns("databases"):
+                    raise Refused(f"the snapshot {snapshot} has an unexpected database, {database}")
+                entries.append({"path": database, "kind": "database", **content})
+                entries += [
+                    {"path": database + suffix, "kind": "beside a database"}
+                    for suffix in SIBLINGS
+                    if os.path.lexists(at_home(database + suffix))
+                ]
+            elif path.startswith(FILTERED + "/"):
+                chat = path[len(FILTERED) + 1 :]
+                if origin(chat) not in patterns("without-images"):
+                    raise Refused(f"the snapshot {snapshot} has an unexpected chat, {chat}")
+                entries.append({"path": chat, "kind": "chat", **content})
+                entries.append({"path": path, "kind": "copy of a chat", **content})
+            elif origin(path) in patterns("files"):
+                entries.append({"path": path, "kind": "file", **content})
+            else:
+                raise Refused(f"the snapshot {snapshot} has something unexpected at {path}")
+
+    going, kept = [], set()
+    for entry in entries:
+        path = entry["path"]
+        try:
+            info = check_place(path, device)
+        except FileNotFoundError:
+            raise Refused(f"{path} is gone since the backup")
+        if not (stat.S_ISLNK(info.st_mode) if "link" in entry else stat.S_ISREG(info.st_mode)):
+            raise Refused(f"{path} is not what it was in the backup")
+        repository = in_repository(path)
+        if repository:
+            kept.add(repository)
+        else:
+            going.append({**entry, "size": info.st_size})
+    listed = {entry["path"] for entry in going}
+    if len(listed) != len(going):
+        raise Refused("the snapshots have a file twice")
+
+    left = {}
+    for path in sorted(scan() - listed):
+        info = os.lstat(at_home(path))
+        if info.st_ctime_ns >= int(started) and not in_repository(path):
+            raise Refused(f"{path} was made or changed since the backup began")
+        left[path] = version(path)
+    refuse_open([at_home(path) for path in listed])
+
+    write(os.path.join(aside, "list.txt"), "".join(f"{e['size']}\t{e['path']}\n" for e in going))
+    write(
+        os.path.join(aside, "list.json"),
+        json.dumps({"files": going, "directories": directories, "left": left, "repositories": sorted(kept)}),
+    )
+    groups = {}
+    for entry in going:
+        name = FILTERED if entry["path"].startswith(FILTERED + "/") else None
+        if entry["kind"] == "beside a database":
+            name = origin(entry["path"].rsplit("-", 1)[0])
+        groups.setdefault(name or origin(entry["path"]), []).append(entry["size"])
+    print("These files are in the backup, were read back from it, and are to be removed:")
+    for name, sizes in sorted(groups.items()):
+        print(f"  {size_of(sum(sizes)):>8}  {len(sizes):>6}  ~/{name}")
+    print(f"  {size_of(sum(e['size'] for e in going)):>8}  {len(going):>6}  in all, each named in {aside}/list.txt")
+
+
+def read_list(aside):
+    with open(os.path.join(aside, "list.json")) as file:
+        return json.load(file)
+
+
+def moved(aside, path):
+    return os.path.join(aside, "home", path)
+
+
+def move(aside):
+    for entry in read_list(aside)["files"]:
+        target = moved(aside, entry["path"])
+        os.makedirs(os.path.dirname(target), exist_ok=True)
+        try:
+            os.rename(at_home(entry["path"]), target)
+        except FileNotFoundError:
+            raise Refused(f"{entry['path']} is gone since the backup")
+
+
+def without_images():
+    loader = importlib.machinery.SourceFileLoader("without_images", os.path.join(LISTS, "without-images"))
+    module = importlib.util.module_from_spec(importlib.util.spec_from_loader(loader.name, loader))
+    sys.dont_write_bytecode = True
+    loader.exec_module(module)
+    return module.without_images
+
+
+def database_digest(aside, path):
+    """The digest of a copy made as `backup` makes it, of a copy, so that the original
+    keeps its write-ahead log."""
+    check = os.path.join(aside, "check")
+    os.makedirs(check, exist_ok=True)
+    try:
+        for suffix in ("", "-wal", "-journal"):
+            if os.path.lexists(moved(aside, path + suffix)):
+                with open(moved(aside, path + suffix), "rb") as source, open(os.path.join(check, "db" + suffix), "wb") as copy:
+                    for chunk in chunks_of(source):
+                        copy.write(chunk)
+        command = ["sqlite3", "-bail", "db", "BEGIN", "SELECT count(*) FROM sqlite_master", ".backup copy", "COMMIT"]
+        subprocess.run(command, cwd=check, stdout=subprocess.DEVNULL, check=True)
+        with open(os.path.join(check, "copy"), "rb") as file:
+            return digest(chunks_of(file))
+    finally:
+        empty_check(aside)
+
+
+def empty_check(aside):
+    check = os.path.join(aside, "check")
+    for name in ("db", "db-wal", "db-shm", "db-journal", "copy", "copy-journal"):
+        try:
+            os.unlink(os.path.join(check, name))
+        except FileNotFoundError:
+            pass
+    if os.path.isdir(check):
+        os.rmdir(check)
+
+
+def compare(aside):
+    listed = read_list(aside)
+    filtered_line = without_images()
+    versions = {}
+    for entry in listed["files"]:
+        path, place = entry["path"], moved(aside, entry["path"])
+        versions[path] = version(place)
+        if entry["kind"] == "beside a database":
+            continue
+        if "link" in entry:
+            same = os.readlink(place) == entry["link"]
+        elif entry["kind"] == "database":
+            same = database_digest(aside, path) == entry["sha"]
+        else:
+            with open(place, "rb") as file:
+                same = entry["sha"] == digest(map(filtered_line, file) if entry["kind"] == "chat" else chunks_of(file))
+        if not same:
+            raise Refused(f"{path} was changed since the backup")
+    write(os.path.join(aside, "compared.json"), json.dumps(versions))
+    unchanged(aside)
+
+
+def unchanged(aside):
+    """What can happen to files that were compared: a program that had one open before
+    the move writes to it, or one makes new ones in the home."""
+    listed = read_list(aside)
+    with open(os.path.join(aside, "compared.json")) as file:
+        versions = json.load(file)
+    for path in versions:
+        if version(moved(aside, path)) != versions[path]:
+            raise Refused(f"{path} was changed since the backup")
+    paths = set(versions)
+    for directory, below, names in os.walk(moved(aside, "")):
+        for name in names + [name for name in below if os.path.islink(os.path.join(directory, name))]:
+            path = os.path.relpath(os.path.join(directory, name), moved(aside, ""))
+            if path not in paths:
+                raise Refused(f"{path} was made since the backup")
+    refuse_open([moved(aside, path) for path in paths])
+    new = newer_than(listed["left"])
+    if new:
+        raise Refused(f"{new[0]} was made or changed since the backup")
+
+
+def newer_than(left):
+    return [path for path in sorted(scan()) if os.path.basename(path) != ".DS_Store" and left.get(path) != version(path)]
+
+
+def tree_size(place):
+    if os.path.islink(place) or not os.path.isdir(place):
+        return os.lstat(place).st_size
+    total = 0
+    for directory, _, files in os.walk(place):
+        for name in files:
+            try:
+                total += os.lstat(os.path.join(directory, name)).st_size
+            except FileNotFoundError:
+                pass
+    return total
+
+
+def left(aside):
+    listed = read_list(aside)
+    print("These stay on this machine:")
+    for path in listed["repositories"]:
+        print(f"  the git repository ~/{path}, with everything in it, though the backup has it too")
+    logins = [path for path in LOGINS if os.path.lexists(at_home(path))]
+    print("  logins: " + ", ".join([f"~/{path}" for path in logins] + ["those in the keychain and in Orca's own files"]))
+    print("    to end them: `claude auth logout` and `codex logout`, and sign out in Orca")
+    groups = {}
+    for path in listed["left"]:
+        if not in_repository(path):
+            groups.setdefault(origin(path) or path, []).append(listed["left"][path][0])
+    if groups:
+        print("  what the backup leaves out, such as subagents' chats, results of tools, images and database dumps:")
+        for name, sizes in sorted(groups.items()):
+            print(f"    {size_of(sum(sizes)):>8}  {len(sizes):>6}  ~/{name}")
+    print("  what is on no list, which can have personal content too:")
+    for directory in APPLICATIONS:
+        names = [entry.name for entry in os.scandir(at_home(directory)) if not entry.is_symlink()] if os.path.isdir(at_home(directory)) else []
+        sizes = sorted(((tree_size(at_home(f"{directory}/{name}")), name) for name in names), reverse=True)
+        sizes = [(size, name) for size, name in sizes if size]
+        if sizes:
+            print(f"    ~/{directory}: " + ", ".join(f"{name} ({size_of(size)})" if size >= 1e6 else name for size, name in sizes))
+    for name in ("replaced", "restoring"):
+        if os.path.isdir(at_home(f"{STATE}/{name}")):
+            print(f"    ~/{STATE}/{name}, from a restore ({size_of(tree_size(at_home(f'{STATE}/{name}')))})")
+
+
+def clear(aside):
+    """Removes the directory, which must have no file but its own any more."""
+    empty_check(aside)
+    if os.path.isdir(moved(aside, "")):
+        for directory, _, _ in os.walk(moved(aside, ""), topdown=False):
+            os.rmdir(directory)
+    # The mark goes last, or a stop here would look like a removal that was not confirmed.
+    for name in ("list.txt", "list.txt.partial", "list.json.partial", "compared.json.partial", "compared.json", "list.json", "confirmed"):
+        try:
+            os.unlink(os.path.join(aside, name))
+        except FileNotFoundError:
+            pass
+    os.rmdir(aside)
+
+
+def back(aside):
+    kept = []
+    # What is there and not what is listed, because a program that still had a database
+    # open may have made a file beside it.
+    for directory, names, files in os.walk(moved(aside, "")):
+        links = [name for name in names if os.path.islink(os.path.join(directory, name))]
+        for name in files + links:
+            source = os.path.join(directory, name)
+            path = os.path.relpath(source, moved(aside, ""))
+            place = at_home(path)
+            if os.path.lexists(place):
+                kept.append(path)
+                continue
+            os.makedirs(os.path.dirname(place), exist_ok=True)
+            os.rename(source, place)
+    if kept:
+        raise Refused(
+            "\n".join(f"not put back, because there is a new one: {path}" for path in kept[:20])
+            + f"\nThe former ones are in {aside}/home. Move the new ones away, and run this again"
+        )
+    clear(aside)
+
+
+def delete(aside, record):
+    if os.path.exists(os.path.join(aside, "list.json")):
+        listed = read_list(aside)
+        write(record, json.dumps(listed["left"]))
+        for entry in listed["files"]:
+            try:
+                os.unlink(moved(aside, entry["path"]))
+            except FileNotFoundError:
+                pass  # By a run that was stopped.
+        for path in sorted(set(listed["directories"]), key=lambda path: path.count("/"), reverse=True):
+            try:
+                os.rmdir(at_home(path))
+            except OSError:
+                pass  # It has something that stays.
+    clear(aside)
+
+
+def new(record):
+    with open(record) as file:
+        print("\n".join(newer_than(json.load(file))))
+
+
+COMMANDS = {
+    "idle": idle,
+    "now": lambda: print(time.time_ns()),
+    "read-back": read_back,
+    "move": move,
+    "compare": compare,
+    "unchanged": unchanged,
+    "left": left,
+    "confirm": lambda aside: write(os.path.join(aside, "confirmed"), ""),
+    "back": back,
+    "delete": delete,
+    "new": new,
+}
+try:
+    COMMANDS[sys.argv[1]](*sys.argv[2:])
+except Refused as reason:
+    sys.exit(f"{reason}.")
+except KeyboardInterrupt:
+    sys.exit("stopped")
+except (OSError, subprocess.CalledProcessError) as error:
+    sys.exit(str(error))

@@ -12,6 +12,7 @@ if [ ! -e "$state/host" ]; then
 fi
 
 wrong=()
+[ -z "$(ls "$removing" 2>/dev/null)" ] || wrong+=("Removing the agents' data was interrupted. To put it back, or to finish: mise run personal --off")
 # The first is also touched when the machine is marked as personal again.
 [ -n "$(find "$state/host" "$state/last-success" -mmin -4320 2>/dev/null)" ] || wrong+=("No agent backup has succeeded for three days.")
 [ ! -e "$state/failed" ] || wrong+=("The last agent backup did not finish. Its log is ~/Library/Logs/agent-backup.log.")

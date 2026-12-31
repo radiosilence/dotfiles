@@ -14,8 +14,15 @@ matches() {
   done <<<"$(patterns "$1")"
 }
 
-# Every path that a list names here, from the home.
+# What stayed on the lists' places when `mise run personal --off` removed the rest.
+left_behind=~/.local/state/agent-backup/left-behind
+
+# Every path that a list names here, from the home. After a removal, what came since.
 agent_data() {
+  if [ -e "$left_behind" ]; then
+    "$lists/removal" new "$left_behind" 2>&1 || true
+    return
+  fi
   local set list
   for set in "${sets[@]}"; do
     for list in files databases without-images; do matches "$set.$list"; done

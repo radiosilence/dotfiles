@@ -10,6 +10,11 @@ umask 077
 # shellcheck source=config.d/agent-backup/lists.sh
 source ~/.dotfiles/config.d/agent-backup/lists.sh
 state=~/.local/state/agent-backup
+# Where `remove` puts what it is about to delete.
+removing=$state/removing
+# The tag of the snapshots that hold what was removed from a machine. No retention
+# applies to them until they have been restored.
+protected=off
 # Where the copies of databases are in a snapshot, below its root: a path from the home.
 stage=.local/state/agent-backup/databases
 # Where the chats without their images are, here and in a snapshot.
@@ -40,6 +45,23 @@ one_at_a_time() {
     exec /usr/bin/lockf -k "$state/lock" "$0" "$@"
   fi
   exec flock "$state/lock" "$0" "$@"
+}
+
+# What was moved by a removal that was killed is neither lost nor in its place.
+refuse_unfinished_removal() {
+  [ -z "$(ls "$removing" 2>/dev/null)" ] ||
+    die "a removal was interrupted. To put everything back, or to finish it if it was confirmed: mise run personal --off"
+}
+
+# Gives the snapshots with these IDs the usual retention.
+unprotect() {
+  [ $# = 0 ] || restic tag --quiet --retry-lock 1h --remove "$protected" "$@" >/dev/null
+}
+
+# The protected snapshots of this installation: `ID set,off` a line, the newest last.
+protected_here() {
+  restic snapshots --json --retry-lock 1h --host "$installation" --tag "$protected" |
+    jq -r 'sort_by(.time)[] | "\(.id) \(.tags | join(","))"'
 }
 
 from_keychain() { security find-generic-password -s agent-backup -a "$1" -w 2>/dev/null; }

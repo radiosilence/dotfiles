@@ -1,0 +1,122 @@
+#!/usr/bin/env bash
+# What `mise run personal --off` runs on the owner's machine: removes the agents' data
+# after a backup that was read back and compared with it, then the keys, the role and
+# the links to the owner's agent files.
+#
+# The data is first moved to one directory, from where every stop puts it back, and
+# deleted after the last answer. After that answer, a run that was stopped is finished
+# by the next one.
+set -euo pipefail
+# shellcheck source=config.d/agent-backup/lib.sh
+source ~/.dotfiles/config.d/agent-backup/lib.sh
+# No flag or pipe answers for the person.
+{ [ -t 0 ] && [ -t 1 ] && (: </dev/tty) 2>/dev/null; } || die "refused: nobody is there to confirm it. Run it in a terminal"
+removal=$lists/removal
+"$removal" idle || die "refused: nothing was removed"
+one_at_a_time "$@"
+
+ask() {
+  local answer=""
+  printf '%s ' "$2" >/dev/tty
+  read -r answer </dev/tty || true
+  [ "$answer" = "$1" ]
+}
+
+# Takes away what connects this machine, and the role last, since this needs it.
+unmark() {
+  local account
+  for account in password secret-access-key access-key-id repository; do
+    from_keychain "$account" >/dev/null || continue
+    security delete-generic-password -s agent-backup -a "$account" >/dev/null ||
+      die "the $account is still in the keychain. Run this again"
+  done
+  mkdir -p ~/.local/state/dotfiles
+  touch ~/.local/state/dotfiles/personal-machine
+  mise config set -f ~/.dotfiles/config.d/mise/config.local.toml --remove include roles/personal-machine.toml
+  ~/.dotfiles/config.d/mise/steps/owner-files.sh ||
+    say "The links to the owner's agent files are still there. The next upd removes them."
+  say "This machine is no longer marked as personal. The next upd removes the nightly job, which does nothing until then."
+  say "To bring everything back: mise run personal, then upd."
+}
+
+finish() {
+  trap '' INT TERM HUP
+  trap - EXIT
+  # First, so that a run after a stop knows that this machine has no data any more.
+  rm -f "$state/restored" "$state/placed" "$state/accepted" "$state/last-success" "$state/size" "$state/failed"
+  "$removal" delete "$1" "$left_behind" || die "not everything was removed. To go on: mise run personal --off"
+  say "the agents' data was removed from this machine"
+  unmark
+  exit
+}
+
+for aside in "$removing"/*; do
+  [ -d "$aside" ] || continue
+  if [ -e "$aside/confirmed" ]; then
+    say "finishing the removal that was interrupted"
+    finish "$aside"
+  fi
+  "$removal" back "$aside" || die "nothing was removed, but not everything is back in its place"
+  say "a removal was interrupted before it was confirmed, and everything is back in its place"
+done
+
+if [ -e "$left_behind" ] && [ ! -e "$state/restored" ] && [ -z "$(agent_data)" ]; then
+  say "the agents' data was removed before, and nothing came since"
+  unmark
+  exit
+fi
+{ connected && [ -s "$state/host" ]; } || die 'refused: the agent backup is not set up on this machine, so nothing was removed. Set it up: mise run agent-backup:setup
+If the machine was marked by mistake, take "roles/personal-machine.toml" out of config.d/mise/config.local.toml, run this again, and then upd. That leaves all data here.'
+[ -e "$state/restored" ] || die "refused: the backup was not restored here in full, so nothing was removed. First: mise run agent-backup:restore"
+use_repository
+# Without a network restic tries again for a quarter of an hour.
+perl -e 'alarm 60; exec @ARGV' restic cat config >/dev/null || die "refused: the backup cannot be reached, so nothing was removed"
+
+say "This removes the chats, memory and databases of Claude Code, Codex and Orca from this machine, the bots in ~/.orca/bots among them, once a new backup is checked. To bring them back from it: mise run personal, then upd."
+say "Chats come back without their screenshots and other images. The backup never had those, so they are lost for good."
+ask yes "Type yes to back up and go on, or anything else to stop:" || die "nothing was removed"
+
+aside=$removing/$(date +%Y-%m-%dT%H%M%SZ)
+# bash 3.2 gives a trap the status 0 after some fatal errors, so it does not say which.
+# shellcheck disable=SC2329 # the trap calls it
+give_up() {
+  trap '' INT TERM HUP
+  # Python does not start on a terminal that was closed.
+  (: </dev/tty) 2>/dev/null || exec </dev/null >/dev/null 2>&1
+  if [ -d "$aside" ]; then
+    "$removal" back "$aside" || die "nothing was removed, but not everything is back in its place. Try again: mise run personal --off"
+  fi
+  echo "nothing was removed, and everything is in its place" >&2
+  # Without a network this takes long. If it is stopped, the next backup does it.
+  trap 'exit 1' INT TERM HUP
+  # shellcheck disable=SC2046 # a list of IDs
+  unprotect $(protected_here 2>/dev/null | cut -d ' ' -f 1) 2>/dev/null || true
+  exit 1
+}
+trap give_up EXIT
+trap 'exit 1' INT TERM HUP
+
+# Of a removal that was given up without a network.
+given_up=$(protected_here | cut -d ' ' -f 1)
+# shellcheck disable=SC2086 # a list of IDs
+unprotect $given_up
+started=$("$removal" now)
+AGENT_BACKUP_PROTECT=1 ~/.dotfiles/config.d/mise/tasks/agent-backup/backup
+snapshots=$(protected_here)
+[ -n "$snapshots" ] || die "the backup has no data"
+mkdir -p "$aside"
+say "reading the backup back"
+# shellcheck disable=SC2046 # a list of IDs
+"$removal" read-back "$aside" "$started" $(cut -d ' ' -f 1 <<<"$snapshots")
+"$removal" move "$aside"
+say "comparing the files with the backup"
+"$removal" compare "$aside"
+"$removal" left "$aside"
+
+ask remove "Everything is in the backup and nothing is deleted yet. Type remove to delete it here, or anything else to put it back:" ||
+  exit 1
+# The answer may have taken hours.
+"$removal" unchanged "$aside"
+[ "$(protected_here)" = "$snapshots" ] || die "the backup cannot be reached, or its snapshots have changed"
+"$removal" confirm "$aside"
+finish "$aside"

@@ -114,4 +114,5 @@ def main(cache, patterns):
     return failed
 
 
-sys.exit(main(os.path.abspath(sys.argv[1]), sys.argv[2:]))
+if __name__ == "__main__":
+    sys.exit(main(os.path.abspath(sys.argv[1]), sys.argv[2:]))
