@@ -27,6 +27,23 @@ include = [
   # "roles/work.toml",       # notion, notion calendar, slack, figma, aws vpn, pup, snowflake
 ]
 
+# Who signs the commits, written to ~/.gitconfig, and the hosts to connect to,
+# written to ~/.ssh/config. They are the same on every machine, so copy them from
+# another one. The first machine to get them has the values in ~/.gitconfig
+# (`git config --global user.email` and `user.signingkey`),
+# ~/.config/git/allowed_signers and ~/.ssh/config. On a new Mac with none to copy
+# from, `ssh-add -L` prints the key once 1Password's agent is on.
+# [bootstrap.settings.git.user]
+# email = "me@example.com"
+# signingkey = "ssh-ed25519 AAAA..."
+#
+# [dotfiles]
+# "~/.config/git/allowed_signers/me" = { line = "me@example.com ssh-ed25519 AAAA..." }
+#
+# [bootstrap.ssh.config.box]
+# hostname = "box.example.com"
+# user = "me"
+
 # [bootstrap.packages]
 # "brew-cask:some-app" = "latest"
 

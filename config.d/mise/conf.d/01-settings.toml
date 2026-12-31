@@ -1,3 +1,7 @@
+# The first release with everything 05-dotfiles.toml uses. An older one ignores the
+# entries it does not know, so it is stopped instead; it can still update itself.
+min_version = "2026.12.19"
+
 [settings]
 fetch_remote_versions_cache = "30m"
 # ~/.cargo/git/checkouts: a git dependency's checkout carries its repo's

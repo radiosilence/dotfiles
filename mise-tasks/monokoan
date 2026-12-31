@@ -15,8 +15,7 @@ else
     echo "monokoan-themes has no branch $usage_branch" >&2
     exit 1
   }
-  sed "/^\"http:monokoan-themes\"/s/version = \"[0-9a-f]*\"/version = \"$commit\"/" "$project/mise.toml" >"$project/mise.toml.new"
-  mv "$project/mise.toml.new" "$project/mise.toml"
+  mise config set -f "$project/mise.toml" 'tools."http:monokoan-themes".version' "$commit"
   mise install http:monokoan-themes
 fi
 from=$(mise where http:monokoan-themes)
@@ -47,26 +46,20 @@ copy broot/monokoan{,-light}.hjson textmate/monokōan{,\ light}.tmTheme config.d
 copy delta/monokoan.gitconfig git.d/
 copy claude-code/monokoan.json .claude-personal/themes/
 copy lsd/monokoan.yaml config.d/lsd/colors.yaml
+# `mise bootstrap` merges it into lig's configuration.
+copy lig/monokoan.toml config.d/lig/
 copy zsh-patina/monokoan.toml config.d/zsh-patina/
 # The shell's files are in its own directory, so they exist wherever it runs.
 copy ls-colors/monokoan.sh config.d/zsh/conf.d/15-ls-colors.zsh
 copy fzf/monokoan.opts config.d/zsh/monokoan/fzf.opts
 copy glamour/monokoan.json config.d/zsh/monokoan/glamour.json
 
-# lig reads its colours from its configuration, where they are the last table.
-mkdir -p "$to/config.d/lig"
-lig=$(sed '/^\[colors\]$/,$d' "$project/config.d/lig/config.toml")
-{
-  printf '%s\n\n' "$lig"
-  cat "$from/lig/monokoan.toml"
-} >"$to/config.d/lig/config.toml"
-
 # Copies under a name that the themes no longer have.
 stale=$(
   cd "$project"
   for dir in "${dirs[@]}"; do
-    find "$dir" -maxdepth 1 -type f \( -iname 'monoko*' -o -iname 'monokō*' \)
-  done | sed 's|//|/|' | grep -vxF "$copied" || true
+    find "${dir%/}" -maxdepth 1 -type f \( -iname 'monoko*' -o -iname 'monokō*' \)
+  done | grep -vxF "$copied" || true
 )
 
 if [ "$to" = "$project" ]; then

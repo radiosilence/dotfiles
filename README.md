@@ -22,13 +22,44 @@ Then choose the machine's roles in `config.d/mise/config.local.toml` and run `up
 
 The `ai` role installs the Antigravity CLI, which needs `agy login` once, or `agy login --no-browser` over SSH.
 
-On Linux, `upd` never needs root: run `mise bootstrap` after declaring an apt package, and `mise run dotfiles:os-upgrade` to upgrade the system. Commits there are unsigned, because the signing key is in 1Password. To sign them, connect with `ssh -A` from a machine that has it and run:
+On Linux, `upd` never needs root: run `mise bootstrap` after declaring an apt package, and `mise run dotfiles:os-upgrade` to upgrade the system. Commits there are unsigned, because the signing key is in 1Password. To sign them, connect with `ssh -A` from a machine that has it, and add to `config.local.toml`, beside the identity below:
 
-```sh
-git config --global user.signingkey "key::$(ssh-add -L | grep -m1 '^ssh-ed25519')"
-git config --global gpg.ssh.program ssh-keygen
-git config --global commit.gpgsign true
+```toml
+[bootstrap.settings.git]
+commit.gpgsign = true
+gpg.ssh.program = "ssh-keygen"
 ```
+
+### Identity and hosts
+
+This repository is public, so the email address, the signing key and the SSH hosts are in `config.d/mise/config.local.toml`, which git ignores:
+
+```toml
+[bootstrap.settings.git.user]
+email = "me@example.com"
+signingkey = "ssh-ed25519 AAAA..."
+
+[dotfiles]
+"~/.config/git/allowed_signers/me" = { line = "me@example.com ssh-ed25519 AAAA..." }
+
+[bootstrap.ssh.config.box]
+hostname = "box.example.com"
+user = "me"
+```
+
+These entries are the same on every machine, so copy them from one that has them. The first machine to get them has the values where they were before: `git config --global user.email`, `git config --global user.signingkey`, the line in `~/.config/git/allowed_signers`, and the hosts in `~/.ssh/config`. On a new Mac with none to copy from, `ssh-add -L` prints the key once 1Password's agent is on.
+
+On each run `upd` sets the keys in `~/.gitconfig` and rewrites the region that mise marks in `~/.ssh/config`. The rest of both files belongs to whatever wrote it. ssh takes the first value it finds, and the `Include` of `ssh.d` is above the region on every machine, so `ssh.d` wins over the region, and a line above either wins over it. A host that needs an option mise has no key for goes above the `Include`. A git key taken out of `config.local.toml` stays in `~/.gitconfig`, and a host taken out leaves the region.
+
+They are not read from 1Password, because `op read` asks for approval, fails while the app is locked, and has no app to ask on Linux.
+
+mise stops with an error if it is older than `min_version` in `conf.d/01-settings.toml`. `upd` updates one that its installer put in `~/.local/bin`. One from Homebrew needs `brew upgrade mise` first.
+
+A machine set up before these entries existed keeps working without them. Once it has them and `upd` has run, take out what they replace:
+
+- In `~/.ssh/config`, the `Host *` block that has only 1Password's `IdentityAgent`, and any host that is now in the marked region.
+- In `/opt/homebrew/etc/ssh/ssh_config`, the `Include /etc/ssh/ssh_config` outside the marked block.
+- In `~/.gitconfig`, `git config --global --unset tag.gpgsign` and `git config --global --unset gpg.ssh.allowedSignersFile`, which `git.d/sign.conf` sets. On Linux, `git config --global --unset commit.gpgsign` if it is `false`.
 
 ## What is where
 

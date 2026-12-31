@@ -106,4 +106,5 @@ else
 fi
 
 print -P "\n  ${OK} done. Enable this machine's roles in ${BOLD}~/.config/mise/config.local.toml${RESET},"
-print -P "     then run ${BOLD}upd${RESET} in a new terminal to install them and the App Store apps."
+print -P "     and copy its git identity and SSH hosts from another machine. Then run ${BOLD}upd${RESET} in a new"
+print -P "     terminal, which also installs the App Store apps."
