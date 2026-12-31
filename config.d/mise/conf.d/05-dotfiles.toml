@@ -13,7 +13,7 @@
 # because the region of [bootstrap.ssh.config] is written first on a new machine.
 "~/.ssh/config/dotfiles" = { line = "Include ~/.dotfiles/ssh.d/*.conf", position = "prepend" }
 # git.d/sign.conf signs with 1Password's app, which only a Mac has, so every commit
-# would fail elsewhere. ~/.gitconfig comes after it and can turn signing on again.
+# would fail elsewhere. On a Mac without a key steps/git-identity.sh writes the file. ~/.gitconfig comes after it and can turn signing on again.
 "~/.dotfiles/git.d/unsigned.conf" = { content = '''
 [commit]
 gpgsign = false
@@ -24,23 +24,24 @@ gpgsign = false
 # lig reads one file, so its settings, and its colours from the group monokoan, are
 # merged into it. git ignores the result.
 "~/.dotfiles/config.d/lig/config.toml/settings" = { source = "~/.dotfiles/config.d/lig/settings.toml", merge = true, prune = true }
-# What each radiosilence project is, loaded by every session under the workspace.
-"~/workspace/radiosilence/CLAUDE.md" = { source = "~/.dotfiles/PROJECTS.md" }
-# Codex and Antigravity read Claude Code's instructions, so there is one copy. An
-# edit saved from any of them, or from the ChatGPT app, lands in the checkout.
-"~/.codex/AGENTS.md" = { source = "~/.dotfiles/.claude-personal/CLAUDE.md" }
-"~/.gemini/AGENTS.md" = { source = "~/.dotfiles/.claude-personal/CLAUDE.md" }
-# Both also load skills from ~/.agents/skills, where Orca installs its own.
-"~/.agents/skills/cross-review" = { source = "~/.dotfiles/.claude-personal/skills/cross-review" }
 
 # Stale links on machines set up before these files were removed.
 "~/Brewfile" = { mode = "absent" }
 "~/.config/herdr/config.toml" = { mode = "absent" }
 "~/.config/sheldon" = { mode = "absent" }
 "~/.config/suvadu" = { mode = "absent" }
-"~/.claude-personal/hooks/herdr-agent-state.sh" = { mode = "absent" }
-"~/.claude-personal/hooks/check-after-push.sh" = { mode = "absent" }
-"~/.claude-work/hooks/herdr-agent-state.sh" = { mode = "absent" }
+
+# A machine applies the groups listed here. The role personal-machine has a list of its
+# own, which replaces this one, with the groups that link the owner's agent files.
+[bootstrap]
+dotfile_groups = ["config", "monokoan", "monokoan-broot", "claude-work"]
+
+# Links nothing. A machine whose config.local.toml declares a group of this name, for
+# files that are only there, replaces it.
+[dotfile_groups.claude-work]
+root = "git.d"
+target = "~/.local/state" # must exist, or mise makes it
+exclude = ["/*"]
 
 # Each application directory is linked whole, so what an application writes
 # lands in the checkout. herdr-app keeps sockets, state and generated files
@@ -50,7 +51,7 @@ gpgsign = false
 root = "config.d"
 target = "~/.config"
 manifest = "git"
-exclude = [".gitignore"]
+exclude = [".gitignore", "/codex", "/orca"]
 
 [dotfile_groups.config.entries]
 "~/.config/bat" = { mode = "symlink" }
@@ -75,12 +76,6 @@ exclude = [".gitignore"]
 # A symlinked CARGO_HOME breaks crates that resolve paths against it (askama
 # via uniffi), so only the config file is linked.
 "~/.cargo/config.toml" = { source = "cargo/config.toml" }
-# Codex writes the rest of its configuration, so only the theme's key is set in it.
-"~/.codex/config.toml/theme" = { source = "codex/theme.toml", merge = true }
-# Orca reads these from ~/.orca, where it also keeps generated hooks, and saves
-# through the links.
-"~/.orca/keybindings.json" = { source = "orca/keybindings.json" }
-"~/.orca/settings.json" = { source = "orca/settings.json" }
 
 # The monokōan themes, read from the checkout that [bootstrap.repos] keeps on main.
 # Each file of a directory is linked, and a link goes when its file does. The
@@ -92,8 +87,6 @@ root = "~/.local/share/monokoan-themes"
 exclude = ["/*"]
 
 [dotfile_groups.monokoan.entries]
-"~/.claude-personal/themes" = "claude-code"
-"~/.codex/themes" = "textmate"
 "~/.config/herdr-app/themes" = "herdr"
 "~/.dotfiles/config.d/bat/themes" = "textmate"
 "~/.dotfiles/config.d/broot/skins" = "broot"
@@ -116,9 +109,10 @@ variants = [{ os = "macos", target = "~/Library/Application Support/k9s/skins" }
 root = "~/.local/share/monokoan-themes/textmate"
 target = "~/.dotfiles/config.d/broot/skins"
 
-# Agent profiles: config is versioned, runtime state and PII stay in ~. The
-# work profile is local-only, so its group lives in config.local.toml on the
-# machines that have one; see config.local.toml.template.
+# The owner's agent files, only with the role personal-machine. steps/owner-files.sh
+# removes the links once it is gone, and lists the directories they are in.
+#
+# Claude Code's profile: config is versioned, runtime state and PII stay in ~.
 [dotfile_groups.claude-personal]
 root = ".claude-personal"
 target = "~/.claude-personal"
@@ -129,6 +123,40 @@ exclude = [".gitignore"]
 "~/.claude-personal/skills" = { mode = "symlink" }
 # Claude Code does not load a rule with `paths` through a symlink.
 "~/.claude-personal/rules" = { mode = "copy" }
+# Stale links on machines set up before these files were removed.
+"~/.claude-personal/hooks/herdr-agent-state.sh" = { mode = "absent" }
+"~/.claude-personal/hooks/check-after-push.sh" = { mode = "absent" }
+
+[dotfile_groups.agents]
+root = "~/.dotfiles"
+# Two groups cannot have the same target, and every entry has a path of its own.
+target = "~/.orca"
+exclude = ["/*"]
+
+[dotfile_groups.agents.entries]
+# What each radiosilence project is, loaded by every session under the workspace.
+"~/workspace/radiosilence/CLAUDE.md" = "PROJECTS.md"
+# Codex and Antigravity read Claude Code's instructions, so there is one copy. An
+# edit saved from any of them, or from the ChatGPT app, lands in the checkout.
+"~/.codex/AGENTS.md" = ".claude-personal/CLAUDE.md"
+"~/.gemini/AGENTS.md" = ".claude-personal/CLAUDE.md"
+# Both also load skills from ~/.agents/skills, where Orca installs its own.
+"~/.agents/skills/cross-review" = { source = ".claude-personal/skills/cross-review", mode = "symlink" }
+# Codex writes the rest of its configuration, so only the theme's key is set in it.
+"~/.codex/config.toml/theme" = { source = "config.d/codex/theme.toml", merge = true }
+# Orca reads these from ~/.orca, where it also keeps generated hooks, and saves
+# through the links.
+"~/.orca/keybindings.json" = "config.d/orca/keybindings.json"
+"~/.orca/settings.json" = "config.d/orca/settings.json"
+
+[dotfile_groups.monokoan-agents]
+root = "~/.local/share/monokoan-themes"
+target = "~/.codex"
+exclude = ["/*"]
+
+[dotfile_groups.monokoan-agents.entries]
+"~/.claude-personal/themes" = "claude-code"
+"~/.codex/themes" = "textmate"
 
 # Grove (worktrees, PRs, issues and folders as Herdr spaces) is its own repo,
 # and herdr-app has no installer, so its mods are copied in after each pull. The
@@ -140,20 +168,9 @@ exclude = [".gitignore"]
 "~/.local/share/zsh/zsh-autosuggestions" = { url = "https://github.com/zsh-users/zsh-autosuggestions.git", ref = "master" }
 "~/.local/share/zsh/zsh-completions" = { url = "https://github.com/zsh-users/zsh-completions.git", ref = "master" }
 
-# Created here rather than by the entries above, which would leave them 0755.
-# Antigravity's MCP configuration can hold tokens.
+# Created here rather than by the entries above, which would leave it 0755.
 [bootstrap.directories."~/.ssh"]
 mode = "0700"
-
-[bootstrap.directories."~/.gemini"]
-mode = "0700"
-
-# Written to a marked region of ~/.ssh/config, whose other lines stay, because
-# OrbStack writes there too. The hosts are in config.local.toml, since this
-# repository is public. Elsewhere this would replace the agent `ssh -A` forwards.
-[bootstrap.ssh.config."*"]
-identity_agent = "1password"
-os = "macos"
 
 # Homebrew's ssh reads this instead of /etc/ssh/ssh_config, through which macOS
 # sends the locale and NetBird proxies connections to its peers.
@@ -228,8 +245,10 @@ if bat=$(mise which bat 2>/dev/null); then
   # bat takes `cache` for a path where one exists, and there is none here.
   (cd ~/.config/bat && "$bat" cache --build >/dev/null) || echo "bat cache --build failed; continuing" >&2
 fi
-# Without a checkout there is no commit to install.
-if commit=$(git -C ~/.local/share/monokoan-themes rev-parse HEAD 2>/dev/null) &&
+# Without a checkout there is no commit to install, and without the owner's settings
+# nothing selects the themes in it.
+if [ -L ~/.orca/settings.json ] &&
+  commit=$(git -C ~/.local/share/monokoan-themes rev-parse HEAD 2>/dev/null) &&
   plugins=$(orca plugin list --json 2>/dev/null); then
   case $plugins in
   *"$commit"*) ;;

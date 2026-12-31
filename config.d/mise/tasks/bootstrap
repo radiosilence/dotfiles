@@ -38,12 +38,6 @@ local_config() {
   elif [ "$(uname)" = Darwin ]; then
     warn "created config.local.toml: enable this machine's roles there and run upd again"
   fi
-  if [ -d "$dotfiles/.claude-work" ]; then
-    mise config set -f "$cfg" dotfile_groups.claude-work.root .claude-work &&
-      mise config set -f "$cfg" dotfile_groups.claude-work.target '~/.claude-work' &&
-      mise config set -f "$cfg" --type list dotfile_groups.claude-work.exclude .gitignore &&
-      mise config set -f "$cfg" 'dotfile_groups.claude-work.entries."~/.claude-work/skills".mode' symlink
-  fi
 }
 
 claude_code() {
@@ -92,17 +86,12 @@ rosetta() {
   ok "rosetta 2"
 }
 
-git_signing() {
-  [ -n "$(git config --global user.signingkey)" ] && return
-  fail "no signing key, so commits fail: copy the git, signer and host entries into config.local.toml from another machine, or fill in the ones in config.local.toml.template, and run upd again"
-}
-
 # The key lives in the 1Password desktop agent, so headless Linux boxes stay
 # on HTTPS through gh's credential helper.
 use_ssh() {
   git -C "$dotfiles" remote get-url origin | grep -q '^git@' && return
   if [ ! -S "$op_sock" ]; then
-    warn "1Password SSH agent not running; dotfiles remote stays on HTTPS"
+    ! "$dotfiles/config.d/agent-backup/enabled" || warn "1Password SSH agent not running; dotfiles remote stays on HTTPS"
     return
   fi
   local url
@@ -140,12 +129,13 @@ for f in "$dotfiles/Brewfile.local" ~/Brewfile.local; do
   [ -f "$f" ] && warn "$f is no longer read; move its packages to [bootstrap.packages] in config.local.toml"
 done
 claude_code || fail "claude code install"
+"$dotfiles/config.d/mise/steps/git-identity.sh" || fail "git identity"
+"$dotfiles/config.d/mise/steps/owner-files.sh" || fail "links to the owner's agent files"
 
 if [ "$(uname)" = Darwin ]; then
   sudo_reattach || fail "sudo reattach"
   sudo_timeout || fail "sudo timeout"
   rosetta || fail "rosetta 2"
-  git_signing
   use_ssh || fail "dotfiles remote"
   agent_backup
 fi

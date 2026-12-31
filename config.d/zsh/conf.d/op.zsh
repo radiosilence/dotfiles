@@ -9,8 +9,9 @@ unset _op_ssh_sock
 
 # buf: BUF_TOKEN injected per-invocation via op run (inline ref, nothing on
 # disk). It lives in the Claude vault so the claude-code service account can
-# read it too. Only BSR-authed subcommands (push, remote generate) actually use it.
-if command -v buf >/dev/null && command -v op >/dev/null; then
+# read it too. The vault is the owner's, so elsewhere buf runs as it is, with a login of
+# its own. Only BSR-authed subcommands (push, remote generate) actually use it.
+if [[ -L ~/.claude-personal/CLAUDE.md ]] && command -v buf >/dev/null && command -v op >/dev/null; then
   buf() {
     # Completion runs `buf __complete` on every Tab
     [[ $1 == __complete* ]] && { command buf "$@"; return }

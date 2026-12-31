@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # What `mise bootstrap` writes to git's and ssh's configuration, and the themes it
-# links, in throwaway homes: a new machine, and one that an earlier version of the
-# bootstrap task set up.
+# links, in throwaway homes: a new machine, one that an earlier version of the bootstrap
+# task set up, and one that is marked as the owner's own and not any more.
 # The `files` step is left out, because it writes outside the home.
 set -euo pipefail
 
@@ -16,6 +16,7 @@ chgrp "$(id -g)" "$tmp"
 mkdir "$tmp/bin"
 ln -s "$(command -v false)" "$tmp/bin/orca"
 ln -s "$(mise which mise 2>/dev/null || command -v mise)" "$tmp/bin/mise"
+ln -s "$(mise which jq 2>/dev/null || command -v jq)" "$tmp/bin/jq"
 
 # From the home, because mise also reads the configuration of the parents of the
 # directory it runs in, which can be those of whoever runs this.
@@ -69,7 +70,7 @@ EOF
 }
 
 check() {
-  local home=$tmp/$1 signing=true agent='.agent.sock'
+  local home=$tmp/$1 signing=true agent
   [ "$os" = Darwin ] || signing=false
   is "$1: email" "$(git_setting "$1" user.email)" me@example.com
   is "$1: key" "$(git_setting "$1" user.signingkey)" "$2"
@@ -80,12 +81,16 @@ check() {
   is "$1: signer" "$(grep -cxF "me@example.com $2" "$home/.config/git/allowed_signers")" 1
   is "$1: host name" "$(ssh_setting "$1" box hostname)" box.example.com
   is "$1: host user" "$(ssh_setting "$1" box user)" me
+  # Only where 1Password's agent runs. The path of a socket is short, and ssh only
+  # looks at it, so the directory has the name and the socket is a link.
+  is "$1: no agent" "$(ssh_setting "$1" other.example.com identityagent)" ''
+  agent="$home/Library/Group Containers/2BUA8C4S2C.com.1password/t"
+  mkdir -p "$agent"
+  python3 -c 'import socket, sys; socket.socket(socket.AF_UNIX).bind(sys.argv[1])' "$tmp/$1.sock"
+  ln -sf "$tmp/$1.sock" "$agent/agent.sock"
   agent=$(ssh_setting "$1" other.example.com identityagent)
-  if [ "$os" = Darwin ]; then
-    is "$1: agent" "${agent##*/}" agent.sock
-  else
-    is "$1: agent" "$agent" ''
-  fi
+  is "$1: agent" "${agent##*/}" agent.sock
+  rm "$tmp/$1.sock" "$home/Library/Group Containers/2BUA8C4S2C.com.1password/t/agent.sock"
   is "$1: Include above the region" "$(grep -E '^Include .*ssh\.d|^# >>> mise:ssh' "$home/.ssh/config" | cut -c1-9 | tr '\n' ' ')" 'Include ~ # >>> mis '
   is "$1: mode of ~/.ssh/config" "$(find "$home/.ssh/config" -perm 600)" "$home/.ssh/config"
   is "$1: lig" "$(grep -cE '^(\[colors\]|height = 20)$' "$home/.dotfiles/config.d/lig/config.toml")" 2
@@ -93,7 +98,24 @@ check() {
   is "$1: checkout" "$(git -C "$home/.dotfiles" status --porcelain | grep -v '^[AMDR]  ' || true)" ''
 }
 
-# The two homes share nothing, so they run at the same time.
+# The links to the owner's agent files, and what they lead to.
+agent_links() {
+  (cd "$tmp/$1" && for dir in .claude-personal .codex .gemini .agents .orca workspace; do
+    [ ! -d "$dir" ] || find "$dir" -type l -exec sh -c 'for l; do echo "$l $(readlink "$l")"; done' _ {} +
+  done | sort)
+}
+claude_dir() { in_home "$1" mise env --json 2>/dev/null | jq -r '.CLAUDE_CONFIG_DIR // "" | sub(".*/"; "")'; }
+# What `upd` does for this: the links, then the steps of the bootstrap task.
+upd() {
+  bootstrap "$1"
+  in_home "$1" "$tmp/$1/.dotfiles/config.d/mise/steps/git-identity.sh" >"$tmp/$1.steps" 2>&1
+  in_home "$1" "$tmp/$1/.dotfiles/config.d/mise/steps/owner-files.sh" >>"$tmp/$1.steps" 2>&1 || {
+    cat "$tmp/$1.steps"; exit 1
+  }
+}
+personal() { echo yes | in_home "$1" env usage_off="$2" "$tmp/$1/.dotfiles/config.d/mise/tasks/personal" >"$tmp/$1.log"; }
+
+# The homes share nothing, so they run at the same time.
 (
   new_home new
   bootstrap new
@@ -118,7 +140,7 @@ check() {
   mv "$themes/textmate/monokōan.tmTheme" "$themes/textmate/renamed.tmTheme"
   bootstrap new
   is 'renamed theme: dead links' "$(dead_links new)" ''
-  is 'renamed theme: links' "$(find "$tmp/new" -type l -name 'renamed.*' | wc -l | tr -d ' ')" 4
+  is 'renamed theme: links' "$(find "$tmp/new" -type l -name 'renamed.*' | wc -l | tr -d ' ')" 3
 
   # Signing turned on by the machine wins over git.d/unsigned.conf.
   cat >>"$tmp/new/.dotfiles/config.d/mise/config.local.toml" <<'EOF'
@@ -179,7 +201,79 @@ EOF
 ) &
 before=$!
 
+(
+  new_home owner
+  home=$tmp/owner
+  # Nothing in it applies: neither an identity nor the role.
+  cp "$home/.dotfiles/config.d/mise/config.local.toml.template" "$home/.dotfiles/config.d/mise/config.local.toml"
+  upd owner
+  is 'no role: links' "$(agent_links owner)" ''
+  is 'no role: directories' "$(cd "$home" && ls -d .claude* .codex .gemini .agents .orca workspace 2>/dev/null || true)" ''
+  is 'no role: CLAUDE_CONFIG_DIR' "$(claude_dir owner)" ''
+  is 'no role: output' "$(grep "owner's" "$tmp/owner.steps" || true)$(grep 'claude-work' "$tmp/owner.log" || true)" ''
+  is 'no role: said once' "$(grep -c 'no email address' "$tmp/owner.steps")" 1
+
+  git init -q "$home/repo"
+  commit() { (cd "$home/repo" && env -i HOME="$home" PATH="$tmp/bin:/usr/bin:/bin" HK=0 git commit -q --allow-empty -m x 2>&1); }
+  is 'no identity: commit' "$(commit | grep -c 'auto-detection is disabled')" 1
+  printf '[bootstrap.settings.git.user]\nname = "Someone"\nemail = "me@example.com"\n' >>"$home/.dotfiles/config.d/mise/config.local.toml"
+  upd owner
+  is 'no key: commit' "$(commit)$(git -C "$home/repo" log --format='%an %ae %G?')" 'Someone me@example.com N'
+
+  personal owner false
+  # A machine that has only just been marked.
+  is 'marked: CLAUDE_CONFIG_DIR' "$(claude_dir owner)" .claude-personal
+  mkdir -p "$home/.codex" "$home/.claude-personal/projects/-work"
+  printf 'model = "m"\n' >"$home/.codex/config.toml"
+  echo chat >"$home/.claude-personal/projects/-work/chat.jsonl"
+  upd owner
+  agent_links owner >"$tmp/owner.links"
+  is 'role: links' "$(cut -d ' ' -f 1 "$tmp/owner.links" | grep -v '/themes/' | tr '\n' ' ')" '.agents/skills/cross-review .claude-personal/CLAUDE.md .claude-personal/hooks/op-service-account.sh .claude-personal/hooks/push-before-test.sh .claude-personal/hooks/reminders.sh .claude-personal/hooks/worktree-create.sh .claude-personal/hooks/worktree-remove.sh .claude-personal/settings.json .claude-personal/skills .claude-personal/statusline.sh .codex/AGENTS.md .gemini/AGENTS.md .orca/keybindings.json .orca/settings.json workspace/radiosilence/CLAUDE.md '
+  is 'role: themes' "$(grep -cE '^\.(codex|claude-personal)/themes/' "$tmp/owner.links" | sed 's/^[1-9].*/some/')" some
+  is 'role: dead links' "$(dead_links owner)" ''
+  is 'role: rules' "$(cmp "$home/.claude-personal/rules/react.md" "$home/.dotfiles/.claude-personal/rules/react.md" && echo same)" same
+  is "role: Codex's theme" "$(grep -c 'monokōan' "$home/.codex/config.toml")" 1
+
+  # Set up before the links followed the role: they stay, and so does the profile.
+  rm "$home/.local/state/dotfiles/personal-machine"
+  cp "$home/.dotfiles/config.d/mise/config.local.toml" "$tmp/owner.toml"
+  in_home owner mise config set -f "$home/.dotfiles/config.d/mise/config.local.toml" --remove include roles/personal-machine.toml
+  upd owner
+  is 'before the role: links' "$(agent_links owner)" "$(<"$tmp/owner.links")"
+  is 'before the role: CLAUDE_CONFIG_DIR' "$(claude_dir owner)" .claude-personal
+  is 'before the role: said' "$(grep -c 'is not marked' "$tmp/owner.steps")" 1
+
+  # Off, with a file and a link of the machine's own in the places of two links.
+  cp "$tmp/owner.toml" "$home/.dotfiles/config.d/mise/config.local.toml"
+  personal owner true
+  is 'off, before upd: links' "$(agent_links owner)" "$(<"$tmp/owner.links")"
+  rm "$home/.orca/settings.json" "$home/.orca/keybindings.json"
+  echo own >"$home/.orca/settings.json"
+  ln -s ../elsewhere "$home/.orca/keybindings.json"
+  upd owner
+  is 'off: links' "$(agent_links owner)" '.orca/keybindings.json ../elsewhere'
+  is 'off: own file' "$(cat "$home/.orca/settings.json")" own
+  is 'off: chat' "$(cat "$home/.claude-personal/projects/-work/chat.jsonl")" chat
+  is 'off: rules' "$(find "$home/.claude-personal" -name react.md)" ''
+  is "off: Codex's configuration" "$(grep -c 'model = "m"' "$home/.codex/config.toml") $(grep -c 'monokōan' "$home/.codex/config.toml" || true)" '1 0'
+  is 'off: CLAUDE_CONFIG_DIR' "$(claude_dir owner)" ''
+  upd owner
+  is 'off, again: nothing is said' "$(<"$tmp/owner.steps")" "$(grep 'signing key' "$tmp/owner.steps" || true)"
+
+  # On again: a file in the place of a link stops it, and is not replaced.
+  personal owner false
+  if (bootstrap owner) >/dev/null; then is 'on, own file' replaced refused; fi
+  is 'on: own file' "$(cat "$home/.orca/settings.json")" own
+  rm "$home/.orca/settings.json" "$home/.orca/keybindings.json"
+  upd owner
+  is 'on again: links' "$(agent_links owner)" "$(<"$tmp/owner.links")"
+
+  exit $status
+) &
+owner=$!
+
 wait $new || status=1
 wait $before || status=1
+wait $owner || status=1
 [ $status = 0 ] && echo 'machine configuration: ok'
 exit $status

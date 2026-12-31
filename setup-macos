@@ -2,8 +2,8 @@
 # Bootstrap script — run this on a fresh macOS system.
 # Usage: curl -fsSL https://raw.githubusercontent.com/radiosilence/dotfiles/main/setup-macos | zsh
 #
-# Only the steps that wait on a person live here: Xcode tools, Touch ID for
-# sudo, GitHub auth and the 1Password agent. Everything else is declared in
+# Only the steps that wait on a person live here: whose Mac it is, Xcode tools,
+# Touch ID for sudo, GitHub auth and the 1Password agent. Everything else is declared in
 # config.d/mise and applied by `mise bootstrap`, which installs Homebrew
 # formulae and casks itself, so Homebrew is never installed.
 #
@@ -21,6 +21,21 @@ BOLD=$'\033[1m'
 RESET=$'\033[0m'
 
 print -P "\n  ${BOLD}\033[35m⟢${RESET} ${BOLD}dotfiles bootstrap${RESET}\n"
+
+# ---------------------------------------------------------------------------
+# 0. Whose Mac this is. The owner's own gets the role personal-machine before the
+#    bootstrap, so the agents' data is restored in the same run.
+# ---------------------------------------------------------------------------
+own=false
+if grep -qs '^[^#]*roles/personal-machine\.toml' "$DOTFILES/config.d/mise/config.local.toml"; then
+  own=true
+else
+  print -P "  Is this Mac the own, personal one of the owner of these dotfiles, never used for work?"
+  print -P "  That links the owner's agent files, needs the owner's 1Password, and restores and backs up"
+  print -P "  the agents' chats and memory. Otherwise none of that is set up."
+  read -r "answer?  [y/N] " </dev/tty
+  [[ $answer != [yY]* ]] || own=true
+fi
 
 # ---------------------------------------------------------------------------
 # 1. Xcode CLI Tools — git, and the compiler for formulae without a bottle.
@@ -55,11 +70,13 @@ fi
 print -P "  ${OK} mise"
 
 # ---------------------------------------------------------------------------
-# 4. 1Password and a browser for the sign-ins below.
+# 4. A browser for the sign-ins below, and 1Password.
 # ---------------------------------------------------------------------------
-print -P "  ${WORK} installing 1Password and zen"
-mise bootstrap packages apply --yes brew-cask:1password brew-cask:1password-cli brew-cask:zen </dev/tty
-print -P "  ${OK} 1password + zen"
+casks=(brew-cask:zen)
+$own && casks+=(brew-cask:1password brew-cask:1password-cli)
+print -P "  ${WORK} installing ${(j:, :)${casks[@]#brew-cask:}}"
+mise bootstrap packages apply --yes $casks </dev/tty
+print -P "  ${OK} ${(j:, :)${casks[@]#brew-cask:}}"
 
 # ---------------------------------------------------------------------------
 # 5. GitHub auth before mise touches the network: nearly every tool in
@@ -77,34 +94,41 @@ export GITHUB_TOKEN
 print -P "  ${OK} gh authed"
 
 # ---------------------------------------------------------------------------
-# 6. Block until the 1Password SSH agent is enabled. Git signing and the SSH
-#    remote depend on it.
+# 6. On the owner's Mac, block until 1Password's SSH agent and CLI are on. Git
+#    signing and the SSH remote depend on the first, and the restore of the
+#    agents' data on the second. Listing the accounts raises no prompt.
 # ---------------------------------------------------------------------------
 sock="$HOME/Library/Group Containers/2BUA8C4S2C.com.1password/t/agent.sock"
-if [[ ! -S "$sock" ]]; then
-  print -P "  ${WARN} open 1Password → Settings → Developer, then enable:"
-  print -P "         • ${BOLD}SSH Agent${RESET}"
-  print -P "         • ${BOLD}Connect with 1Password CLI${RESET}"
-  while [[ ! -S "$sock" ]]; do sleep 0.5; done
+op_ready() { [[ -S "$sock" && "$(op account list --format json 2>/dev/null)" == *{* ]]; }
+if $own; then
+  if ! op_ready; then
+    print -P "  ${WARN} open 1Password → Settings → Developer, then enable:"
+    print -P "         • ${BOLD}SSH Agent${RESET}"
+    print -P "         • ${BOLD}Connect with 1Password CLI${RESET}"
+    until op_ready; do sleep 1; done
+  fi
+  print -P "  ${OK} 1password agent and cli ready"
 fi
-print -P "  ${OK} 1password agent ready"
 
 # ---------------------------------------------------------------------------
-# 7. Clone the repo, link ~/.config/mise to config.d/mise in it, and apply
-#    it. A re-run applies the existing checkout.
+# 7. Clone the repo, link ~/.config/mise to config.d/mise in it, mark the owner's
+#    Mac, and apply it. A re-run applies the existing checkout.
 # ---------------------------------------------------------------------------
 print -P "  ${WORK} mise bootstrap\n"
 cd "$HOME"
-if [[ -d "$DOTFILES/.git" ]]; then
-  if [[ ! -e "$HOME/.config/mise" ]]; then
-    mkdir -p "$HOME/.config"
-    ln -s "$DOTFILES/config.d/mise" "$HOME/.config/mise"
-  fi
-  mise bootstrap --yes </dev/tty
-else
-  mise bootstrap --yes --from "$REPO" --from-dir "$DOTFILES" --config-dir config.d/mise </dev/tty
+[[ -d "$DOTFILES/.git" ]] || git clone "$REPO" "$DOTFILES"
+if [[ ! -e "$HOME/.config/mise" ]]; then
+  mkdir -p "$HOME/.config"
+  ln -s "$DOTFILES/config.d/mise" "$HOME/.config/mise"
 fi
+if $own; then mise run --global --skip-tools personal </dev/tty; fi
+mise bootstrap --yes </dev/tty
 
-print -P "\n  ${OK} done. Enable this machine's roles in ${BOLD}~/.config/mise/config.local.toml${RESET},"
-print -P "     and copy its git identity and SSH hosts from another machine. Then run ${BOLD}upd${RESET} in a new"
-print -P "     terminal, which also installs the App Store apps."
+if $own; then
+  identity="the git identity and SSH hosts of your other machines"
+else
+  identity="this machine's own git identity and SSH hosts"
+fi
+print -P "\n  ${OK} done. Enable this machine's roles and enter ${identity} in"
+print -P "     ${BOLD}~/.config/mise/config.local.toml${RESET}. Then run ${BOLD}upd${RESET} in a new terminal, which also"
+print -P "     installs the App Store apps."
