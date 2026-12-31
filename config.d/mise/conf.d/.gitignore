@@ -5,4 +5,5 @@
 !03-tools.toml
 !04-packages.toml
 !05-dotfiles.toml
+!06-agent-backup.toml
 !99-claude.toml

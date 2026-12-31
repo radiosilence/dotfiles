@@ -23,6 +23,8 @@ local_config() {
   local cfg=$dotfiles/config.d/mise/config.local.toml
   [ -e "$cfg" ] && return
   cp "$cfg.template" "$cfg"
+  # Older than any backup of the file, so that a restore replaces it.
+  touch -t 200001010000 "$cfg"
   if [ -f "$dotfiles/dotfiles-roles.yml" ]; then
     local role
     for role in $(yq '.roles[]' "$dotfiles/dotfiles-roles.yml"); do
@@ -111,6 +113,22 @@ use_ssh() {
   ok "dotfiles remote switched to $url"
 }
 
+# Restores the agents' data once on a new Mac, and reports a backup that fails. It
+# never fails the bootstrap. Listing the accounts asks for no approval; reading the
+# keys does.
+agent_backup() {
+  if [ ! -e ~/.local/state/agent-backup/restored ]; then
+    if [ ! -e ~/.local/state/agent-backup/host ] &&
+      ! op account list --format json 2>/dev/null | jq -e 'length > 0' >/dev/null; then
+      warn "1Password's CLI is not signed in, so the agents' data was not restored. Later: mise run agent-backup:restore"
+      return
+    fi
+    mise run agent-backup:restore ||
+      warn "the agents' data was not restored. To try again: mise run agent-backup:restore"
+  fi
+  mise run agent-backup:status --check || warn "the agent backup needs attention: mise run agent-backup:status"
+}
+
 local_config || fail "config.local.toml"
 for f in "$dotfiles/Brewfile.local" ~/Brewfile.local; do
   [ -f "$f" ] && warn "$f is no longer read; move its packages to [bootstrap.packages] in config.local.toml"
@@ -123,6 +141,7 @@ if [ "$(uname)" = Darwin ]; then
   rosetta || fail "rosetta 2"
   git_signing
   use_ssh || fail "dotfiles remote"
+  agent_backup
 fi
 
 # Left from when a task generated the completions and sheldon loaded the plugins.

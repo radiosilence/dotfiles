@@ -1,0 +1,84 @@
+#!/usr/bin/env bash
+#MISE description="Back up the agents' memory, chats and state to the encrypted repository"
+# launchd runs this every night. It only adds snapshots, then drops those past the
+# retention below. A file that is gone from here stays in the snapshots that have it.
+set -euo pipefail
+# shellcheck source=config.d/agent-backup/lib.sh
+source ~/.dotfiles/config.d/agent-backup/lib.sh
+connected || {
+  say "the agent backup is not set up on this machine"
+  exit 0
+}
+one_at_a_time "$@"
+
+mkdir -p "$state"
+touch "$state/failed"
+problems=()
+problem() {
+  problems+=("$1")
+  printf '%s\n' "$1" >&2
+}
+finish() {
+  rm -rf "${HOME:?}/$stage"
+  if [ "$1" = 0 ]; then rm -f "$state/failed" && touch "$state/last-success"; fi
+}
+trap 'finish $?' EXIT
+use_repository
+
+# The transaction pins one state of the database. Without it the copy starts again
+# whenever the application writes, which may be all the time.
+copy_database() {
+  mkdir -p ~/"$stage/$(dirname "$1")"
+  (cd ~ && sqlite3 -bail "$1" '.timeout 60000' 'BEGIN' 'SELECT count(*) FROM sqlite_master' \
+    ".backup '$stage/$1'" 'COMMIT' >/dev/null)
+}
+
+for set in "${sets[@]}"; do
+  rm -rf "${HOME:?}/$stage"
+  paths=$(matches "$set.files")
+  while IFS= read -r database; do
+    [ -n "$database" ] || continue
+    if copy_database "$database"; then
+      paths+=$'\n'$stage
+    else
+      problem "$database could not be copied"
+    fi
+  done <<<"$(matches "$set.databases")"
+  paths=$(sort -u <<<"$paths")
+  [ -n "$paths" ] || continue
+
+  # Until a restore has finished here, this machine may have next to nothing, so a
+  # restore prefers other snapshots.
+  tags=$set
+  [ -e "$state/restored" ] || tags+=,before-restore
+  (cd ~ && restic backup --quiet --retry-lock 1h --host "$installation" --tag "$tags" --group-by host,tags \
+    --exclude-file "$lists/$set.exclude" --files-from-verbatim <(printf '%s\n' "$paths")) ||
+    problem "the snapshot of $set is missing or incomplete"
+done
+
+[ "${#problems[@]}" = 0 ] || exit 1
+[ -z "${AGENT_BACKUP_ONLY_ADD:-}" ] || exit 0
+
+# Locks of runs that were killed. It leaves those that are in use.
+restic unlock --quiet
+for set in "${sets[@]}"; do
+  # A machine that lost its data must not push the snapshots that have it out.
+  lost=$(restic snapshots --json --host "$installation" --tag "$set" |
+    jq 'sort_by(.time) | map(.summary.total_bytes_processed // 0) | length > 0 and last * 10 < max')
+  if [ "$lost" = true ]; then
+    problem "most of the $set are gone from this machine, so no old snapshot was removed"
+    continue
+  fi
+  case $set in
+  notes) keep=(--keep-last 3 --keep-daily 14 --keep-weekly 8 --keep-monthly 24 --keep-yearly unlimited) ;;
+  # A snapshot holds every chat Claude Code still has, which is 30 days of them.
+  # Each day more costs a day's new chats and most of Orca's database, whose changes
+  # are spread over the file.
+  chats) keep=(--keep-daily 2 --keep-within 1d) ;;
+  esac
+  restic forget --quiet --retry-lock 1h --host "$installation" --tag "$set" --group-by host "${keep[@]}"
+done
+restic prune --retry-lock 1h --max-unused 2% --json |
+  jq -e 'select(.message_type == "summary").bytes.remaining' >"$state/size"
+[ "${#problems[@]}" = 0 ] || exit 1
+say "backed up; the repository has $(gigabytes "$(<"$state/size")") GB"

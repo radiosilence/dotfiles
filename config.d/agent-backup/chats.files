@@ -1,0 +1,7 @@
+# Large, and most of each month's is new.
+.claude-personal/projects
+.claude-work/projects
+.codex/archived_sessions
+.codex/sessions
+Library/Application Support/orca/agy-sessions/*/annotations
+Library/Application Support/orca/agy-sessions/*/brain

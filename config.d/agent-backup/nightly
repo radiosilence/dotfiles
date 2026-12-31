@@ -1,0 +1,7 @@
+#!/bin/sh
+# What launchd runs. The check reports a failed backup too, and if mise itself does
+# not work, its error is what the notification shows.
+caffeinate -i mise run agent-backup:backup
+wrong=$(mise run agent-backup:status --check 2>&1) && exit
+printf '%s\n' "$wrong"
+osascript -e 'on run argv' -e 'display notification (item 1 of argv) with title "Agent backup"' -e 'end run' "$wrong"

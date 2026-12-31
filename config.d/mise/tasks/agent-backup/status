@@ -1,0 +1,33 @@
+#!/usr/bin/env bash
+#MISE description="Show the agent backup's last success, size and snapshots"
+#MISE quiet=true
+#USAGE flag "--check" help="Print only what is wrong, without asking the repository, and fail if anything is"
+set -euo pipefail
+# shellcheck source=config.d/agent-backup/lib.sh
+source ~/.dotfiles/config.d/agent-backup/lib.sh
+# The host's name is written when the machine is connected.
+if [ ! -e "$state/host" ]; then
+  [ "${usage_check:-false}" = true ] || say "not set up on this machine: see the README"
+  exit 0
+fi
+
+wrong=()
+since=$state/last-success
+[ -e "$since" ] || since=$state/host
+[ -z "$(find "$since" -mmin +4320)" ] || wrong+=("No agent backup has succeeded for three days.")
+[ ! -e "$state/failed" ] || wrong+=("The last agent backup did not finish. Its log is ~/Library/Logs/agent-backup.log.")
+size=$(cat "$state/size" 2>/dev/null || echo 0)
+[ "$size" -lt "$size_limit" ] || wrong+=("The agent backup has $(gigabytes "$size") GB, and $(gigabytes "$size_limit") GB is the limit.")
+
+[ "${#wrong[@]}" = 0 ] || printf '%s\n' "${wrong[@]}"
+if [ "${usage_check:-false}" = true ]; then
+  [ "${#wrong[@]}" = 0 ]
+  exit
+fi
+
+[ ! -e "$state/last-success" ] || say "last success: $(date -r "$state/last-success" '+%Y-%m-%d %H:%M UTC')"
+say "size: $(gigabytes "$size") GB"
+connected || die "the keys are not in the keychain: mise run agent-backup:restore"
+use_repository
+say "this installation: $installation"
+restic snapshots --no-lock --compact --group-by host

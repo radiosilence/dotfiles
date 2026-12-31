@@ -1,0 +1,71 @@
+#!/usr/bin/env bash
+#MISE description="Bring back the agents' data this machine lacks, or has older, from the backup"
+#MISE raw=true
+#USAGE arg "[snapshot]" help="A snapshot's ID, instead of the newest that holds data"
+# Backs up what is here first. It deletes nothing, and replaces a file only with a
+# newer one. A database is restored only where there is none.
+set -euo pipefail
+# shellcheck source=config.d/agent-backup/lib.sh
+source ~/.dotfiles/config.d/agent-backup/lib.sh
+one_at_a_time "$@"
+
+connected || connect
+use_repository
+snapshots=$(restic snapshots --json)
+
+# Chosen before the backup below adds one. A set's newest snapshot may be of a
+# machine that has little, so the newest with a tenth of the most data goes first.
+if [ -n "${usage_snapshot:-}" ]; then
+  chosen=$usage_snapshot
+else
+  chosen=$(for set in "${sets[@]}"; do
+    jq -r --arg set "$set" '
+      def bytes: .summary.total_bytes_processed // 0;
+      map(select(.tags // [] | index($set)))
+      | (map(select(.tags | index("before-restore") | not)) | if length > 0 then . else empty end) // .
+      | select(length > 0)
+      | (map(bytes) | max) as $most
+      | [(map(select(bytes * 10 >= $most)) | max_by(.time)), max_by(.time)]
+      | unique_by(.id) | sort_by(.time)[].id' <<<"$snapshots"
+  done)
+fi
+
+rm -f "$state/restored"
+if [ -n "$chosen" ]; then
+  AGENT_BACKUP_ONLY_ADD=1 "$(dirname "$0")/backup" || die "nothing was restored, because what is here could not be backed up first"
+fi
+
+# Whether a program has a file of this directory open.
+in_use() { [ -d "$1" ] && [ -n "$(lsof -t +d "$1" 2>/dev/null)" ]; }
+
+left=0
+for snapshot in $chosen; do
+  databases=$(restic ls --json "$snapshot" |
+    jq -r --arg stage "/$stage/" 'select(.type == "file" and (.path | startswith($stage))).path | ltrimstr($stage)')
+  wanted=()
+  while IFS= read -r database; do
+    [ -n "$database" ] || continue
+    case $database in
+    .codex/*) application=Codex directory=~/.codex ;;
+    *) application=Orca directory=~/"Library/Application Support/orca" ;;
+    esac
+    # A write-ahead log without its database would be applied to the restored one.
+    if [ -e ~/"$database" ] || [ -e ~/"$database-wal" ] || [ -e ~/"$database-journal" ]; then
+      say "left alone, because this machine has its own: $database"
+    elif in_use "$directory"; then
+      say "not restored, because $application is open: $database"
+      left=1
+    else
+      wanted+=("/$database")
+    fi
+  done <<<"$databases"
+  if [ "${#wanted[@]}" -gt 0 ]; then
+    restic restore "$snapshot:/$stage" --target ~ --overwrite never --include-file <(printf '%s\n' "${wanted[@]}")
+  fi
+  # After the databases, because this also gives their directories the right modes.
+  restic restore "$snapshot" --target ~ --overwrite if-newer --exclude "/$stage"
+done
+
+[ "$left" = 0 ] || die "close the applications named above, then run again: mise run agent-backup:restore"
+touch "$state/restored"
+if [ -n "$chosen" ]; then say "restored"; else say "the repository has nothing to restore"; fi

@@ -1,0 +1,75 @@
+#!/usr/bin/env bash
+#MISE description="Connect the agent backup: keys from jaritanet's stack to 1Password, and from there to this Mac's keychain"
+#MISE raw=true
+#USAGE flag "--jaritanet <dir>" help="The checkout to read the stack's outputs from" default="~/workspace/radiosilence/jaritanet"
+# Run it once, and again after the key is replaced. A new Mac needs only
+# agent-backup:restore, which reads 1Password.
+#
+# The repository's password is made here, by 1Password, and is in no stack. It has
+# its own item, which nothing here changes once it exists: without it every backup
+# is unreadable.
+set -euo pipefail
+# shellcheck source=config.d/agent-backup/lib.sh
+source ~/.dotfiles/config.d/agent-backup/lib.sh
+[ "$(uname)" = Darwin ] || die "the keys are kept in the macOS keychain"
+one_at_a_time "$@"
+
+jaritanet=${usage_jaritanet?}
+# Prints a JSON object with bucket, endpoint, id and secret. Everything that knows
+# where the values come from is in this function.
+source_of_keys() {
+  mise -C "${jaritanet/#\~/$HOME}" run --quiet --skip-deps pulumi -- stack output --json --show-secrets -s main |
+    jq -e '{
+      bucket: .agentBackupBucket,
+      endpoint: .agentBackupEndpoint,
+      id: .agentBackupAccessKeyId,
+      secret: .agentBackupSecretAccessKey
+    } | if all(.[]; type == "string" and . != "") then . else error("the stack lacks an agentBackup output") end'
+}
+
+# Read before it is tested, so that a failure is not taken for a missing item.
+items=$(op item list --vault "$vault" --format json)
+count() { jq --arg title "$1" 'map(select(.title == $title)) | length' <<<"$items"; }
+for item in "$access_item" "$password_item"; do
+  [ "$(count "$item")" -le 1 ] || die "the $vault vault has more than one item named \"$item\": find out which is right before removing any"
+done
+
+keys=$(source_of_keys)
+if [ "$(count "$access_item")" = 0 ]; then
+  jq --arg title "$access_item" '{title: $title, category: "API_CREDENTIAL", fields: [
+    {id: "endpoint", type: "STRING", label: "endpoint", value: .endpoint},
+    {id: "bucket", type: "STRING", label: "bucket", value: .bucket},
+    {id: "accessKeyId", type: "STRING", label: "access key id", value: .id},
+    {id: "secretAccessKey", type: "CONCEALED", label: "secret access key", value: .secret}
+  ]}' <<<"$keys" | op item create --vault "$vault" - >/dev/null
+else
+  { printf '%s' "$keys" && op item get "$access_item" --vault "$vault" --reveal --format json; } |
+    jq -s '{endpoint: .[0].endpoint, bucket: .[0].bucket, "access key id": .[0].id, "secret access key": .[0].secret} as $new
+      | .[1] | .fields |= map(if $new[.label] then .value = $new[.label] else . end)' |
+    op item edit "$access_item" --vault "$vault" >/dev/null
+fi
+say "the access key is in 1Password"
+
+if [ "$(count "$password_item")" = 0 ]; then
+  op item create --vault "$vault" --category password --title "$password_item" \
+    --generate-password=letters,digits,64 >/dev/null
+  say "made the repository's password, in 1Password"
+fi
+
+connect
+use_repository
+code=0
+restic cat config >/dev/null 2>&1 || code=$?
+case $code in
+0) ;;
+10) restic init ;;
+*) restic cat config >/dev/null || die "the repository does not open" ;;
+esac
+
+# With nothing to restore, this machine's data is the original.
+if [ "$(restic snapshots --json | jq length)" = 0 ]; then
+  touch "$state/restored"
+  say "connected. The first backup runs tonight, or now with: mise run agent-backup:backup"
+else
+  say "connected. Bring back what this machine lacks with: mise run agent-backup:restore"
+fi

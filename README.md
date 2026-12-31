@@ -83,11 +83,34 @@ The reasons are in comments beside what they explain. [CHANGELOG.md](CHANGELOG.m
 | `kill-port <port>`                   | Stop whatever is listening on a TCP port                             |
 | `prune [path]...`                    | Delete directories under 3 MB, after listing them                    |
 | `clean-dls [path]...`                | Delete release clutter (nfo, sfv, images, samples), after listing it |
+| `mise run agent-backup:status`       | Show the agent backup's last success, size and snapshots             |
 | `mise run xcode:reset`               | Remove the Xcode command line tools so macOS installs them again     |
 | `take <dir>`, `taketmp`              | Create a directory, or a temporary one, and go to it                 |
 | `kubectx <context>`, `kubens <name>` | Switch context, or the context's namespace                           |
 
 `kill-port`, `prune` and `clean-dls` take `--dry-run`. The git aliases are in `config.d/zsh/conf.d/git.zsh`.
+
+## Agent backup
+
+Every night at 04:15 a Mac backs up what the agents know and cannot make again to a private R2 bucket, encrypted by [restic](https://restic.net): Orca's bots, items, automations and chats, Claude Code's and Codex's memory, history and main chats, and `config.local.toml`. Login tokens, keys, caches, subagents' chats and tool output are left out. The lists are in `config.d/agent-backup`.
+
+| Command                                  | What it does                                                                 |
+| ---------------------------------------- | ---------------------------------------------------------------------------- |
+| `mise run agent-backup:setup`            | Connect the first machine, and again after the access key is replaced        |
+| `mise run agent-backup:backup`           | Back up now                                                                  |
+| `mise run agent-backup:restore [id]`     | Bring back what is missing or older here, from the newest snapshot or one ID |
+| `mise run agent-backup:status`           | Show the last success, the size and the snapshots                            |
+| `mise run agent-backup:restic -- <args>` | Run restic on the repository, for `ls`, `find` or `dump`                     |
+
+`setup` needs a checkout of jaritanet whose stack has made the bucket, and 1Password's CLI signed in as its owner. It copies the bucket's key from the stack's outputs to the item `agent backup access key` in the Personal vault, has 1Password make the repository's password in `agent backup password`, and stores both in the login keychain, because the nightly run cannot wait for an approval. Any program of the same user can read them there. **Without that password the backups cannot be read**, and nothing here replaces it.
+
+On a new Mac, `mise bootstrap` restores by itself if 1Password's CLI is signed in, and otherwise says what to run later. Open Orca and Codex only after that: their databases are restored only where there is none, and only while the application is closed.
+
+A restore backs up what is here first, deletes nothing, and never replaces a newer file. It passes over snapshots of a machine that had not been restored yet. After losing files on a machine that went on backing up, give it the ID of an earlier snapshot.
+
+Memory, bots, items and settings are kept in daily snapshots for 14 days, weekly for 8 weeks, monthly for two years and then yearly. Chats are most of the size, so only the last two days' snapshots are kept. Claude Code deletes a chat 30 days after its last message, and it can be restored for two days more.
+
+A failed run, three days without a successful one, or a repository over 3.5 GB shows a notification, and `upd` says so. Nothing is deleted to get under the limit. Each installation keeps its own history, so once a Mac is retired, its snapshots stay until `mise run agent-backup:restic -- forget --host <name> --unsafe-allow-remove-all --prune`, with the name that `status` shows.
 
 ## Theme
 

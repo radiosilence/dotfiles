@@ -1,0 +1,7 @@
+# Bot items and work, profiles and automations, and Codex's memories and goals.
+.codex/goals_*.sqlite
+.codex/memories_*.sqlite
+.codex/sqlite/codex.db
+Library/Application Support/orca/bot-items.sqlite
+Library/Application Support/orca/bot-work.sqlite
+Library/Application Support/orca/profiles/*/profile-state.db

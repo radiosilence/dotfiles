@@ -1,0 +1,16 @@
+# The nightly backup of the agents' data. The tasks are in ../tasks/agent-backup, and
+# the lists of what it keeps in config.d/agent-backup.
+[tools]
+restic = { version = "latest", os = ["macos"] }
+
+# launchd runs a time that passed while the Mac slept when it wakes.
+[bootstrap.macos.launchd.agents.agent-backup]
+program = "~/.dotfiles/config.d/agent-backup/nightly"
+start_calendar_interval = { hour = 4, minute = 15 }
+process_type = "Background"
+low_priority_io = true
+nice = 10
+environment = { PATH = "{{ env.HOME }}/.local/bin:/opt/homebrew/bin:/usr/bin:/bin:/usr/sbin:/sbin" }
+working_directory = "~"
+stdout_path = "~/Library/Logs/agent-backup.log"
+stderr_path = "~/Library/Logs/agent-backup.log"
