@@ -1,6 +1,6 @@
 [delta "monokoan"]
 	dark = true
-	syntax-theme = monokoan
+	syntax-theme = monokōan
 	minus-style = "syntax #3f3034"
 	minus-emph-style = "#e2e2e2 #5e3a42"
 	minus-empty-line-marker-style = "normal #3f3034"
@@ -29,7 +29,7 @@
 
 [delta "monokoan-light"]
 	light = true
-	syntax-theme = monokoan-light
+	syntax-theme = monokōan light
 	minus-style = "syntax #f6eaee"
 	minus-emph-style = "#2a2a2a #efcdd8"
 	minus-empty-line-marker-style = "normal #f6eaee"

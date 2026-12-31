@@ -1,4 +1,4 @@
 # delta and man, through bat, use these too. bat chooses by the terminal's
 # background, which it only asks for when it writes to the terminal.
---theme-dark=monokoan
---theme-light=monokoan-light
+--theme-dark=monokōan
+--theme-light="monokōan light"

@@ -10,7 +10,7 @@ max_width = 240
 # their zsh completion functions before --help parsing.
 completers = ["shell"]
 
-# Monokoan, which `mise run monokoan` writes from here to the end of the file.
+# monokōan, which `mise run monokoan` writes from here to the end of the file.
 
 [colors]
 bg = "#353535"

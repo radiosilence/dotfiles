@@ -15,7 +15,7 @@
 # Codex and Antigravity read Claude Code's instructions, so there is one copy. An
 # edit saved from any of them, or from the ChatGPT app, lands in the checkout.
 "~/.codex/AGENTS.md" = { source = "~/.dotfiles/.claude-personal/CLAUDE.md" }
-"~/.codex/themes/monokoan.tmTheme" = { source = "~/.dotfiles/config.d/bat/themes/monokoan.tmTheme" }
+"~/.codex/themes/monokōan.tmTheme" = { source = "~/.dotfiles/config.d/bat/themes/monokōan.tmTheme" }
 "~/.gemini/AGENTS.md" = { source = "~/.dotfiles/.claude-personal/CLAUDE.md" }
 # Both also load skills from ~/.agents/skills, where Orca installs its own.
 "~/.agents/skills/cross-review" = { source = "~/.dotfiles/.claude-personal/skills/cross-review" }
@@ -28,6 +28,9 @@
 "~/.claude-personal/hooks/herdr-agent-state.sh" = { mode = "absent" }
 "~/.claude-personal/hooks/check-after-push.sh" = { mode = "absent" }
 "~/.claude-work/hooks/herdr-agent-state.sh" = { mode = "absent" }
+"~/.codex/themes/monokoan.tmTheme" = { mode = "absent" }
+"~/.config/herdr-app/themes/monokoan.json" = { mode = "absent" }
+"~/.config/herdr-app/themes/monokoan-light.json" = { mode = "absent" }
 
 # Each application directory is linked whole, so what an application writes
 # lands in the checkout. herdr-app keeps sockets, state and generated files
@@ -144,9 +147,10 @@ fi
 # On macOS k9s reads ~/Library/Application Support/k9s, where it also keeps its
 # state, so only the skins are linked there. K9S_SKIN in zsh/conf.d/env.zsh
 # selects one, because that directory's config.yaml is not in this repository.
-# bat reads its themes, which delta also uses, from a cache of them.
+# bat reads its themes, which delta also uses, from a cache of them. Orca installs
+# its plugin only while it is running, from the commit that the copies here are of.
 [bootstrap.hooks.post-dotfiles]
-description = "Link the k9s skins to where k9s looks for them on macOS, and rebuild bat's cache"
+description = "Link the k9s skins to where k9s looks for them on macOS, rebuild bat's cache, and update Orca's plugin"
 run = '''
 if [ "$(uname)" = Darwin ]; then
   d=~/Library/Application\ Support/k9s/skins
@@ -157,5 +161,12 @@ fi
 if bat=$(mise which bat 2>/dev/null); then
   # bat takes `cache` for a path where one exists, and there is none here.
   (cd ~/.config/bat && "$bat" cache --build >/dev/null) || echo "bat cache --build failed; continuing" >&2
+fi
+if plugins=$(orca plugin list --json 2>/dev/null); then
+  commit=$(mise -C ~/.dotfiles current http:monokoan-themes)
+  case $plugins in
+  *"$commit"*) ;;
+  *) orca plugin install "radiosilence/monokoan-themes@$commit" || echo "orca plugin install failed; continuing" >&2 ;;
+  esac
 fi
 '''
