@@ -40,6 +40,7 @@ zsh = "latest"
 "brew:node" = { os = "macos" } # a global npm for mise's npm: backend even when aube is the resolver
 "brew:uv" = { os = "macos" } # global uv/uvx for mise's pipx: backend; packages install before tools
 "brew:pam-reattach" = { os = "macos" } # Touch ID for sudo inside detached terminal sessions
+"brew:openssh" = { os = "macos" } # macOS's has no post-quantum signatures
 
 # Build tools
 "brew:cmake" = { os = "macos" }
