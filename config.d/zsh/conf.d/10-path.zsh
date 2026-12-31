@@ -8,8 +8,6 @@ elif [[ -x /usr/local/bin/brew ]]; then
   export BREW_PREFIX=/usr/local
 fi
 
-path=(~/.local/bin $path)
-
 if [[ -n $BREW_PREFIX ]]; then
   # Homebrew keeps the builds under opt/ off PATH because macOS has commands of
   # the same names. These win on purpose: Apple's curl has no brotli, zstd or
@@ -29,6 +27,11 @@ if [[ -n $BREW_PREFIX ]]; then
     export CPPFLAGS="$CPPFLAGS -I$BREW_PREFIX/opt/libpq/include"
   fi
 fi
+
+# Before Homebrew's, as in profile.sh. `upd` runs the first mise here, and only the one
+# its installer put there can update itself once min_version has passed it. The role
+# core's cannot, and without Homebrew nothing else would.
+path=(~/.local/bin $path)
 
 # The JBR bundled with Android Studio, so the CLI and the IDE build with the
 # same runtime.

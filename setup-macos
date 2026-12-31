@@ -49,7 +49,14 @@ developer_tools() {
 if ! developer_tools; then
   print -P "  ${WARN} installing Xcode Command Line Tools: confirm it in the window that opens"
   print -P "         If you closed that window, press ${BOLD}Ctrl-C${RESET} and run this script again."
-  xcode-select --install 2>/dev/null || true
+  # What it says when it refuses is shown, such as that they are installed already.
+  if ! xcode-select --install && xcode-select -p >/dev/null 2>&1; then
+    print -P "  ${WARN} macOS does not install them, and there is no git in $(xcode-select -p). If an"
+    print -P "     installation is still running, wait for its end. Otherwise remove what is there:"
+    print -P "         ${BOLD}sudo rm -rf /Library/Developer/CommandLineTools && sudo xcode-select --reset${RESET}"
+    print -P "     Then run this script again."
+    exit 1
+  fi
   until developer_tools; do sleep 0.5; done
 fi
 print -P "  ${OK} xcode cli tools"

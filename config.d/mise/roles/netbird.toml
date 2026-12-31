@@ -1,4 +1,4 @@
 # Self-hosted, so the first login names the server:
-# netbird login --management-url https://bird.blit.cc
+# netbird login --management-url https://<server>
 [bootstrap.packages]
 "brew-cask:netbird-app" = { os = "macos" }

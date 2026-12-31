@@ -6,6 +6,7 @@ What changed and why, newest first, in a sentence or two each. The pull requests
 
 ### December
 
+- **`upd` updates mise on a Mac without Homebrew.** The copy that the role `core` installs came first on `PATH`, and it cannot update itself, so the next rise of `min_version` would have stopped every mise command there. The installer's copy in `~/.local/bin` now comes first.
 - **The README starts with a quickstart for a Mac fresh out of the box**, and explains the roles, with ready combinations. The agent backup has [a page of its own](docs/agent-backup.md). `setup-macos` waits until git is installed, not only its directory, and marks the owner's Mac without `jq`, which macOS has only since version 15. On other Macs this repository is pulled over HTTPS even if 1Password's SSH agent is on, because ssh is not told of the agent there and the pull would fail.
 - **A removal that was stopped just before it was confirmed no longer keeps its snapshots for good**, nor does an attempt whose cleanup was still waiting when another one was restored.
 - **`mise run personal --off` removes the agents' data from the machine**, and `mise run personal` brings it back. It used to leave everything in place. It first makes a backup, reads it back and compares every file with it, and deletes only after a typed confirmation. The snapshots are kept until that machine has all of it back. Screenshots in Claude Code's chats are lost, because the backup never has them.
