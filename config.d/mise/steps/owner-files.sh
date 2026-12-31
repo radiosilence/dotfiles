@@ -33,10 +33,11 @@ find ~/.claude-personal ~/.codex ~/.gemini ~/.agents/skills ~/.orca ~/workspace/
     "$dotfiles"/* | ~/.local/share/monokoan-themes/*) rm "$link" ;;
     esac
   done || true
-theme=$(grep '^theme = ' "$dotfiles/config.d/codex/theme.toml")
-if grep -qxF "$theme" ~/.codex/config.toml 2>/dev/null; then
-  rest=$(grep -vxF "$theme" ~/.codex/config.toml || true)
-  printf '%s\n' "$rest" >~/.codex/config.toml
+# mise only edits a file that is trusted, which this one is for these commands.
+codex=~/.codex/config.toml
+export MISE_TRUSTED_CONFIG_PATHS=$codex
+if [ -e "$codex" ] && [ "$(mise config get -f "$codex" tui.theme 2>/dev/null)" = monokōan ]; then
+  mise config unset -f "$codex" tui.theme
 fi
 rm "$mark"
 echo "The owner's agent files are no longer linked. From the next shell on, Claude Code uses ~/.claude. What it has in ~/.claude-personal stays there."

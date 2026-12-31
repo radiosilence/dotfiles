@@ -109,10 +109,13 @@ done; }
 claude_dir() { in_home "$1" mise env --json 2>/dev/null | jq -r '.CLAUDE_CONFIG_DIR // "" | sub(".*/"; "")'; }
 # What `upd` does for this: the links, then the steps of the bootstrap task.
 upd() {
-  in_home "$1" "$tmp/$1/.dotfiles/config.d/mise/steps/ssh-agent.sh"
+  # The hook before the packages, whose step is left out here. ssh has the agent after it.
+  if grep -qs '^# >>> mise:ssh >>>' "$tmp/$1/.ssh/config"; then
+    in_home "$1" mise dotfiles apply --yes "~/.ssh/config" >"$tmp/$1.log" 2>&1
+    ssh_agents "$1" >"$tmp/$1.between"
+  fi
   bootstrap "$1"
   in_home "$1" "$tmp/$1/.dotfiles/config.d/mise/steps/git-identity.sh" >"$tmp/$1.steps" 2>&1
-  in_home "$1" "$tmp/$1/.dotfiles/config.d/mise/steps/ssh-agent.sh" >>"$tmp/$1.steps" 2>&1
   in_home "$1" "$tmp/$1/.dotfiles/config.d/mise/steps/owner-files.sh" >>"$tmp/$1.steps" 2>&1 || {
     cat "$tmp/$1.steps"; exit 1
   }
@@ -226,6 +229,7 @@ before=$!
   upd owner
   is 'no key: commit' "$(commit)$(git -C "$home/repo" log --format='%an %ae %G?')" 'Someone me@example.com N'
 
+  # A host that is only added after the first run.
   printf '%s\n' '[bootstrap.ssh.config."inside.example.com"]' 'identity_agent = "~/inside.sock"' >>"$home/.dotfiles/config.d/mise/config.local.toml"
   printf 'Host above.example.com\n  IdentityAgent ~/above.sock\n' | cat - "$home/.ssh/config" >"$tmp/owner.ssh"
   cp "$tmp/owner.ssh" "$home/.ssh/config"
@@ -261,13 +265,25 @@ before=$!
   is 'before the role, again: ssh' "$(ssh_agents owner) $(grep -c '^Host \*$' "$home/.ssh/config" || true)" "$every above.sock inside.sock  $([ -z "$every" ] && echo 0 || echo 1)"
   is 'before the role: said' "$(grep -c 'is not marked' "$tmp/owner.steps")" 1
 
-  # As mise wrote it before: in its region, which it leaves there if it has no host.
+  # As `main` wrote it, with the agent in mise's region, and the same decision to make.
   if [ "$os" = Darwin ]; then
-    cp "$home/.ssh/config" "$tmp/owner.now"
-    printf '%s\n' '# >>> mise:ssh >>> managed by mise' 'Host *' '  IdentityAgent "~/Library/Group Containers/2BUA8C4S2C.com.1password/t/agent.sock"' '# <<< mise:ssh <<<' >"$home/.ssh/config"
-    in_home owner "$home/.dotfiles/config.d/mise/steps/ssh-agent.sh"
-    is 'older region: ssh' "$(ssh_agents owner) $(grep -c '^Host \*$' "$home/.ssh/config")" 'agent.sock agent.sock agent.sock  1'
-    cp "$tmp/owner.now" "$home/.ssh/config"
+    cat >"$home/.ssh/config" <<'EOF'
+Include ~/.dotfiles/ssh.d/*.conf
+# >>> mise:ssh >>> managed by mise — do not edit between markers
+Host inside.example.com
+  IdentityAgent ~/inside.sock
+
+Host *
+  IdentityAgent "~/Library/Group Containers/2BUA8C4S2C.com.1password/t/agent.sock"
+
+# what follows applies to every host again
+Match all
+# <<< mise:ssh <<<
+EOF
+    upd owner
+    is 'older region: ssh, during upd' "$(<"$tmp/owner.between")" 'agent.sock agent.sock inside.sock '
+    is 'older region: ssh' "$(ssh_agents owner) $(grep -c '^Host \*$' "$home/.ssh/config")" 'agent.sock agent.sock inside.sock  1'
+    cp "$tmp/owner.ssh" "$home/.ssh/config"
   fi
 
   # Off, with a file and a link of the machine's own in the places of two links.

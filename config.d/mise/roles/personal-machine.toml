@@ -4,6 +4,10 @@
 # would be backed up with the rest, and personal data would be restored to it. The
 # tasks refuse to run without this role. They are in ../tasks/agent-backup, and the
 # lists of what is kept in config.d/agent-backup.
+# For ../1password-agent.conf.tera.
+[vars]
+personal_machine = "true"
+
 [env]
 # mise does not tilde-expand env values — a literal "~/..." makes claude resolve
 # the path relative to cwd and silently re-onboard into ./~/

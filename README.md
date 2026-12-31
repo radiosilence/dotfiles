@@ -74,7 +74,7 @@ mise stops with an error if it is older than `min_version` in `conf.d/01-setting
 
 A machine set up before these entries existed keeps working without them. Once it has them and `upd` has run, take out what they replace:
 
-- In `~/.ssh/config`, a `Host *` block outside the marked region that has only 1Password's `IdentityAgent`, which is in a block of its own at the end, and any host that is now in the marked region.
+- In `~/.ssh/config`, a `Host *` block outside the marked region that has only 1Password's `IdentityAgent`, which mise now writes to a block of its own at the end, and any host that is now in the marked region.
 - In `/opt/homebrew/etc/ssh/ssh_config`, the `Include /etc/ssh/ssh_config` outside the marked block.
 - In `~/.gitconfig`, `git config --global --unset tag.gpgsign` and `git config --global --unset gpg.ssh.allowedSignersFile`, which `git.d/sign.conf` sets. On Linux, `git config --global --unset commit.gpgsign` if it is `false`.
 

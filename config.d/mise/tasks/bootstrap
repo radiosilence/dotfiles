@@ -107,7 +107,6 @@ for f in "$dotfiles/Brewfile.local" ~/Brewfile.local; do
 done
 claude_code || fail "claude code install"
 "$dotfiles/config.d/mise/steps/git-identity.sh" || fail "git identity"
-"$dotfiles/config.d/mise/steps/ssh-agent.sh" || fail "1Password's SSH agent"
 "$dotfiles/config.d/mise/steps/owner-files.sh" || fail "links to the owner's agent files"
 
 if [ "$(uname)" = Darwin ]; then

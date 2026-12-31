@@ -12,6 +12,10 @@
 # At the top, because after a Host block it would only apply to that host, and
 # because the region of [bootstrap.ssh.config] is written first on a new machine.
 "~/.ssh/config/dotfiles" = { line = "Include ~/.dotfiles/ssh.d/*.conf", position = "prepend" }
+# 1Password's agent, on the owner's Macs. At the end, because ssh takes the first value
+# it finds and a host can have an agent of its own. Elsewhere it would replace the agent
+# `ssh -A` forwards. Not [bootstrap.ssh.config], which mise ignores in a role.
+"~/.ssh/config/1password" = { source = "../1password-agent.conf.tera", template = "tera" }
 # git.d/sign.conf signs with 1Password's app, which only a Mac has, so every commit
 # would fail elsewhere. On a Mac without a key steps/git-identity.sh writes the file. ~/.gitconfig comes after it and can turn signing on again.
 "~/.dotfiles/git.d/unsigned.conf" = { content = '''
@@ -187,9 +191,17 @@ os = "macos"
 "~/.config/herdr-app/themes/monokoan.json" = { state = "absent" }
 "~/.config/herdr-app/themes/monokoan-light.json" = { state = "absent" }
 
+# So that every machine has mise's region in ~/.ssh/config, above the block of 1Password's
+# agent. mise adds the region at the end when there is a first host.
+[bootstrap.ssh.config."github.com"]
+user = "git"
+
 [bootstrap.hooks.pre-packages]
-description = "Use 1Password's SSH agent on the owner's Macs"
-run = "~/.dotfiles/config.d/mise/steps/ssh-agent.sh"
+description = "Write the edits of ~/.ssh/config before the ssh step takes 1Password's agent out of its region"
+run = '''
+# Without a region the ssh step would add it below the edits, so it goes first.
+if grep -qs '^# >>> mise:ssh >>>' ~/.ssh/config; then mise dotfiles apply --yes "~/.ssh/config"; fi
+'''
 
 # Homebrew asks before upgrading unless HOMEBREW_NO_ASK is set. Plain --greedy
 # would add `version :latest` casks, which `brew upgrade` reinstalls on every run
