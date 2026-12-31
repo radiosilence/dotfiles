@@ -9,8 +9,12 @@ config.d/mise/config.local.toml
 dotfiles-roles.yml
 Brewfile.local
 
-# Written by `mise bootstrap` on Linux.
+# Written by `mise bootstrap`: git.d/unsigned.conf on Linux, and the links to the
+# themes in ~/.local/share/monokoan-themes.
 git.d/unsigned.conf
+config.d/*/skins/
+config.d/*/themes/
+config.d/lsd/colors.yaml
 
 # Zsh compiled files
 *.zwc

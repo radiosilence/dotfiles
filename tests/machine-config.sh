@@ -1,6 +1,7 @@
 #!/usr/bin/env bash
-# What `mise bootstrap` writes to git's and ssh's configuration, in throwaway
-# homes: a new machine, and one that an earlier version of the bootstrap task set up.
+# What `mise bootstrap` writes to git's and ssh's configuration, and the themes it
+# links, in throwaway homes: a new machine, and one that an earlier version of the
+# bootstrap task set up.
 # The `files` step is left out, because it writes outside the home.
 set -euo pipefail
 
@@ -23,6 +24,8 @@ bootstrap() { in_home "$1" mise bootstrap --only ssh,dotfiles,settings --yes >"$
   cat "$tmp/$1.log"; exit 1
 }; }
 ssh_setting() { in_home "$1" ssh -T -G -F "$tmp/$1/.ssh/config" "$2" | awk -v name="$3" '$1 == name { $1 = ""; print substr($0, 2); exit }'; }
+# mise's own state has links to configuration files that are gone.
+dead_links() { find -L "$tmp/$1" -path "$tmp/$1/.local/state" -prune -o -type l -print; }
 git_setting() { in_home "$1" git config --global --includes "$2" || true; }
 
 status=0
@@ -44,6 +47,10 @@ new_home() {
   git -C "$home/.dotfiles" add -A
   ln -s "$home/.dotfiles/config.d/mise" "$home/.config/mise"
   local_config "$1" 'ssh-ed25519 AAAAone me@example.com'
+  # By itself, because `--only repos` also runs the hook that installs grove's mods.
+  in_home "$1" mise bootstrap repos update --yes "$home/.local/share/monokoan-themes" >"$tmp/$1.log" 2>&1 || {
+    cat "$tmp/$1.log"; exit 1
+  }
 }
 
 local_config() {
@@ -82,6 +89,7 @@ check() {
   is "$1: Include above the region" "$(grep -E '^Include .*ssh\.d|^# >>> mise:ssh' "$home/.ssh/config" | cut -c1-9 | tr '\n' ' ')" 'Include ~ # >>> mis '
   is "$1: mode of ~/.ssh/config" "$(find "$home/.ssh/config" -perm 600)" "$home/.ssh/config"
   is "$1: lig" "$(grep -cE '^(\[colors\]|height = 20)$' "$home/.dotfiles/config.d/lig/config.toml")" 2
+  is "$1: dead links" "$(dead_links "$1")" ''
   is "$1: checkout" "$(git -C "$home/.dotfiles" status --porcelain | grep -v '^[AMDR]  ' || true)" ''
 }
 
@@ -103,6 +111,14 @@ check() {
   rm "$tmp/new/.dotfiles/config.d/mise/config.local.toml"
   bootstrap new
   is 'no local values: key' "$(git_setting new user.signingkey)" 'ssh-ed25519 AAAAtwo me@example.com'
+
+  # A theme that is renamed takes its links with it.
+  themes=$tmp/new/.local/share/monokoan-themes
+  mv "$themes/broot/monokoan.hjson" "$themes/broot/renamed.hjson"
+  mv "$themes/textmate/monokōan.tmTheme" "$themes/textmate/renamed.tmTheme"
+  bootstrap new
+  is 'renamed theme: dead links' "$(dead_links new)" ''
+  is 'renamed theme: links' "$(find "$tmp/new" -type l -name 'renamed.*' | wc -l | tr -d ' ')" 4
 
   # Signing turned on by the machine wins over git.d/unsigned.conf.
   cat >>"$tmp/new/.dotfiles/config.d/mise/config.local.toml" <<'EOF'
@@ -144,7 +160,16 @@ Host theirs
 EOF
   chmod 600 "$tmp/before/.ssh/config"
   cp "$tmp/before/.ssh/config" "$tmp/before.sshconfig"
+  # The links to k9s's skins that a hook made on macOS, to files that are gone.
+  skins="$tmp/before/Library/Application Support/k9s/skins"
+  if [ "$os" = Darwin ]; then
+    mkdir -p "$skins"
+    ln -s "$tmp/before/.dotfiles/config.d/k9s/skins/"monokoan{,-light}.yaml "$skins"
+  fi
   bootstrap before
+  if [ "$os" = Darwin ]; then
+    is 'before: k9s skin' "$(readlink "$skins/monokoan.yaml")" "$tmp/before/.local/share/monokoan-themes/k9s/monokoan.yaml"
+  fi
   check before 'ssh-ed25519 AAAAone me@example.com'
   is 'before: name' "$(git_setting before user.name)" Someone
   is 'before: other host' "$(ssh_setting before theirs user)" someone
